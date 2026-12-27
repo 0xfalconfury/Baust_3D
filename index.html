@@ -1,0 +1,2156 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>BAUST Saidpur — 3D Campus</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Inter", Arial, sans-serif;
+      background: #8ec5eb;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+    #canvas-container {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+    }
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+
+    /* Sleek Dark-Glass Top Bar */
+    .top-bar {
+      position: fixed;
+      top: 12px;
+      left: 12px;
+      right: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      pointer-events: none;
+      z-index: 20;
+      flex-wrap: wrap;
+    }
+    .brand-card {
+      pointer-events: auto;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      background: rgba(15, 23, 42, 0.78);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      border-radius: 14px;
+      padding: 8px 14px;
+      color: #f8fafc;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.25);
+    }
+    .brand-badge {
+      width: 34px;
+      height: 34px;
+      border-radius: 10px;
+      background: linear-gradient(135deg, #065f46, #10b981);
+      border: 1.5px solid #fbbf24;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 800;
+      font-size: 13px;
+      color: #fef08a;
+      flex-shrink: 0;
+    }
+    .brand-title {
+      font-size: 14px;
+      font-weight: 700;
+      letter-spacing: 0.2px;
+      line-height: 1.2;
+    }
+    .brand-sub {
+      font-size: 11px;
+      color: #94a3b8;
+      margin-top: 2px;
+    }
+    .brand-sub a {
+      color: #6ee7b7;
+      text-decoration: none;
+    }
+    .brand-sub a:hover {
+      text-decoration: underline;
+    }
+
+    .controls-group {
+      pointer-events: auto;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .glass-btn {
+      pointer-events: auto;
+      background: rgba(15, 23, 42, 0.78);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      color: #f1f5f9;
+      padding: 8px 13px;
+      border-radius: 11px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.2s ease;
+      white-space: nowrap;
+      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.2);
+    }
+    .glass-btn:hover {
+      background: rgba(30, 41, 59, 0.92);
+      border-color: rgba(255, 255, 255, 0.32);
+      transform: translateY(-1px);
+    }
+    .glass-btn.active {
+      background: linear-gradient(135deg, #065f46, #047857);
+      border-color: #fbbf24;
+      color: #fef08a;
+    }
+
+    /* Bottom Camera Preset Bar */
+    .bottom-bar {
+      position: fixed;
+      bottom: 14px;
+      left: 50%;
+      transform: translateX(-50%);
+      max-width: calc(100vw - 24px);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      overflow-x: auto;
+      padding: 7px;
+      background: rgba(15, 23, 42, 0.78);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      border-radius: 16px;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.3);
+      z-index: 20;
+      scrollbar-width: none;
+    }
+    .bottom-bar::-webkit-scrollbar { display: none; }
+    .cam-btn {
+      flex-shrink: 0;
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      color: #e2e8f0;
+      padding: 7px 12px;
+      border-radius: 10px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.2s ease;
+      white-space: nowrap;
+    }
+    .cam-btn:hover {
+      background: rgba(255, 255, 255, 0.16);
+      color: #ffffff;
+    }
+    .cam-btn.active {
+      background: linear-gradient(135deg, #065f46, #10b981);
+      border-color: #fde047;
+      color: #ffffff;
+      box-shadow: 0 0 12px rgba(16, 185, 129, 0.45);
+    }
+
+    /* Floating 3D-Projected Labels */
+    #labels-layer {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      overflow: hidden;
+      z-index: 10;
+    }
+    .label-pin {
+      position: absolute;
+      transform: translate(-50%, -100%);
+      background: rgba(15, 23, 42, 0.84);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      border: 1px solid rgba(251, 191, 36, 0.72);
+      color: #f8fafc;
+      font-size: 11px;
+      font-weight: 600;
+      padding: 4px 10px;
+      border-radius: 999px;
+      white-space: nowrap;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.28);
+      transition: opacity 0.2s ease;
+    }
+    .label-pin::after {
+      content: "";
+      position: absolute;
+      left: 50%;
+      bottom: -6px;
+      transform: translateX(-50%);
+      width: 2px;
+      height: 6px;
+      background: rgba(251, 191, 36, 0.85);
+    }
+    .hidden-labels .label-pin {
+      opacity: 0 !important;
+      visibility: hidden;
+    }
+  </style>
+</head>
+<body>
+  <div id="canvas-container"></div>
+  <div id="labels-layer"></div>
+
+  <!-- Top Control Bar -->
+  <div class="top-bar">
+    <div class="brand-card">
+      <div class="brand-badge">B</div>
+      <div>
+        <div class="brand-title">BAUST Saidpur — 3D Campus</div>
+        <div class="brand-sub">
+          <a href="https://www.google.com/maps?q=25.762458501215804,88.91789229743009" target="_blank" rel="noopener noreferrer">
+            25.762459° N, 88.917892° E
+          </a>
+          • Est. 2015
+        </div>
+      </div>
+    </div>
+
+    <div class="controls-group">
+      <button id="btn-time" class="glass-btn" type="button">☀️ Day</button>
+      <button id="btn-season" class="glass-btn" type="button">🌿 Summer</button>
+      <button id="btn-rotate" class="glass-btn" type="button">🔄 Auto-Rotate</button>
+      <button id="btn-labels" class="glass-btn active" type="button">🏷️ Labels</button>
+    </div>
+  </div>
+
+  <!-- Bottom Camera Preset Bar -->
+  <div class="bottom-bar" id="camera-bar">
+    <button class="cam-btn active" data-cam="front" type="button">Front View</button>
+    <button class="cam-btn" data-cam="aerial" type="button">Drone View</button>
+    <button class="cam-btn" data-cam="top" type="button">Top View</button>
+    <button class="cam-btn" data-cam="admin" type="button">Admin Path</button>
+    <button class="cam-btn" data-cam="stairs" type="button">Academic Stairs</button>
+    <button class="cam-btn" data-cam="atrium" type="button">Central Atrium</button>
+    <button class="cam-btn" data-cam="classrooms" type="button">Classrooms</button>
+    <button class="cam-btn" data-cam="shaheed" type="button">Shaheed Minar</button>
+    <button class="cam-btn" data-cam="medical" type="button">Medical & Gate 2</button>
+    <button class="cam-btn" data-cam="cafe" type="button">Cafe & Research</button>
+    <button class="cam-btn" data-cam="abbas" type="button">Abbas Uddin Hall</button>
+    <button class="cam-btn" data-cam="taramon" type="button">Taramon Bibi Hall</button>
+    <button class="cam-btn" data-cam="reset" type="button">Orbit / Reset</button>
+  </div>
+
+  <!-- Three.js r128 + OrbitControls from jsDelivr -->
+  <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+
+  <script>
+    /* =========================================================================
+       BAUST SAIDPUR 3D CAMPUS — LAYOUT BASED ON "Full map update.jpg"
+       Coordinate Orientation (matches Full map update.jpg when viewed in Top View):
+         - Negative Z (-Z) = Top of map (Admin Building, Shaheed Minar)
+         - Positive Z (+Z) = Bottom of map (Halls, Mechatronics, Cafe, Research)
+         - Negative X (-X) = Left of map (Medical Center, Second Gate, Abbas Uddin Hall)
+         - Positive X (+X) = Right of map (Academic Building, Taramon Bibi Hall)
+         - Main Road       = Horizontal East-West road at z = 16
+         - Side Road       = Vertical North-South road at x = -48 (between Abbas Uddin Hall & Mechatronics Club)
+    ========================================================================= */
+    window.addEventListener("DOMContentLoaded", function () {
+      try {
+        var container = document.getElementById("canvas-container");
+        var labelsLayer = document.getElementById("labels-layer");
+
+        // --- 1. SCENE, CAMERA, RENDERER ---
+        var scene = new THREE.Scene();
+        scene.background = new THREE.Color(0x7db8e8);
+        scene.fog = new THREE.FogExp2(0x9ecae8, 0.0017);
+
+        var camera = new THREE.PerspectiveCamera(45, window.innerWidth / window.innerHeight, 0.5, 950);
+        camera.position.set(22, 24, 72);
+
+        var renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: "high-performance" });
+        renderer.setSize(window.innerWidth, window.innerHeight);
+        renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+        renderer.shadowMap.enabled = true;
+        renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+        renderer.outputEncoding = THREE.sRGBEncoding;
+        renderer.toneMapping = THREE.ACESFilmicToneMapping;
+        renderer.toneMappingExposure = 0.95;
+        container.appendChild(renderer.domElement);
+
+        var controls = new THREE.OrbitControls(camera, renderer.domElement);
+        controls.enableDamping = true;
+        controls.dampingFactor = 0.07;
+        controls.maxPolarAngle = Math.PI / 2 - 0.03;
+        controls.minDistance = 8;
+        controls.maxDistance = 280;
+        controls.target.set(22, 6, -16);
+        controls.update();
+
+        // --- 2. LIGHTING (balanced punchy daylight — no washed-out highlights) ---
+        var hemiLight = new THREE.HemisphereLight(0xdff2ff, 0x3b6318, 0.58);
+        scene.add(hemiLight);
+
+        var sunLight = new THREE.DirectionalLight(0xfff4d4, 1.45);
+        sunLight.position.set(85, 110, 68);
+        sunLight.castShadow = true;
+        sunLight.shadow.mapSize.width = 2048;
+        sunLight.shadow.mapSize.height = 2048;
+        sunLight.shadow.camera.near = 10;
+        sunLight.shadow.camera.far = 340;
+        var d = 135;
+        sunLight.shadow.camera.left = -d;
+        sunLight.shadow.camera.right = d;
+        sunLight.shadow.camera.top = d;
+        sunLight.shadow.camera.bottom = -d;
+        sunLight.shadow.bias = -0.0005;
+        scene.add(sunLight);
+
+        var fillLight = new THREE.DirectionalLight(0xcbd5e1, 0.35);
+        fillLight.position.set(-70, 45, -60);
+        scene.add(fillLight);
+
+        // --- 3. PROCEDURAL CANVAS TEXTURES ---
+        function makeCanvasTexture(width, height, drawFn, repeatX, repeatY) {
+          var cvs = document.createElement("canvas");
+          cvs.width = width;
+          cvs.height = height;
+          var ctx = cvs.getContext("2d");
+          drawFn(ctx, width, height);
+          var tex = new THREE.CanvasTexture(cvs);
+          tex.encoding = THREE.sRGBEncoding;
+          if (repeatX || repeatY) {
+            tex.wrapS = THREE.RepeatWrapping;
+            tex.wrapT = THREE.RepeatWrapping;
+            tex.repeat.set(repeatX || 1, repeatY || 1);
+          }
+          return tex;
+        }
+
+        // Natural Grass Texture (subtle blades & lawn stripes)
+        var texGrass = makeCanvasTexture(256, 256, function (ctx, w, h) {
+          ctx.fillStyle = "#568f41";
+          ctx.fillRect(0, 0, w, h);
+          // Subtle alternating mowing bands
+          ctx.fillStyle = "rgba(255,255,255,0.035)";
+          for (var sx = 0; sx < w; sx += 64) {
+            ctx.fillRect(sx, 0, 32, h);
+          }
+          // Fine organic grass speckling
+          for (var i = 0; i < 1800; i++) {
+            var gx = (i * 73) % w;
+            var gy = (i * 137) % h;
+            ctx.fillStyle = (i % 3 === 0) ? "rgba(38, 72, 26, 0.35)" : "rgba(122, 178, 78, 0.28)";
+            ctx.fillRect(gx, gy, 2, 4);
+          }
+        }, 16, 16);
+
+        // Weathered Grainy Asphalt Texture
+        var texAsphalt = makeCanvasTexture(256, 256, function (ctx, w, h) {
+          ctx.fillStyle = "#36404d";
+          ctx.fillRect(0, 0, w, h);
+          for (var i = 0; i < 2400; i++) {
+            var ax = (i * 97) % w;
+            var ay = (i * 193) % h;
+            ctx.fillStyle = (i % 2 === 0) ? "rgba(255,255,255,0.05)" : "rgba(15,23,42,0.16)";
+            ctx.fillRect(ax, ay, 2, 2);
+          }
+        }, 10, 2);
+
+        // Earthy Dirt Road Texture (gravel & soil grain)
+        var texDirtRoad = makeCanvasTexture(256, 256, function (ctx, w, h) {
+          ctx.fillStyle = "#9c7853";
+          ctx.fillRect(0, 0, w, h);
+          for (var i = 0; i < 1600; i++) {
+            var dx = (i * 61) % w;
+            var dy = (i * 149) % h;
+            ctx.fillStyle = (i % 3 === 0) ? "#7d5d3b" : "#b89670";
+            ctx.fillRect(dx, dy, 3, 2);
+          }
+        }, 2, 6);
+
+        // Concrete Sidewalk Texture (expansion joints)
+        var texSidewalk = makeCanvasTexture(256, 256, function (ctx, w, h) {
+          ctx.fillStyle = "#cbd5e1";
+          ctx.fillRect(0, 0, w, h);
+          ctx.strokeStyle = "#94a3b8";
+          ctx.lineWidth = 3;
+          for (var x = 0; x < w; x += 64) {
+            ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, h); ctx.stroke();
+          }
+          for (var y = 0; y < h; y += 64) {
+            ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(w, y); ctx.stroke();
+          }
+        }, 16, 1);
+
+        // Corrugated Metal Roof Texture (realistic ribbed sheets for Admin & Sheds)
+        var texCorrugatedRoof = makeCanvasTexture(256, 256, function (ctx, w, h) {
+          ctx.fillStyle = "#0f766e";
+          ctx.fillRect(0, 0, w, h);
+          for (var rx = 0; rx < w; rx += 16) {
+            ctx.fillStyle = "rgba(255,255,255,0.09)";
+            ctx.fillRect(rx, 0, 5, h);
+            ctx.fillStyle = "rgba(0,0,0,0.16)";
+            ctx.fillRect(rx + 8, 0, 5, h);
+          }
+        }, 6, 3);
+
+        // Brick Texture (Terracotta Gates & Pillars)
+        var texBrick = makeCanvasTexture(256, 256, function (ctx, w, h) {
+          ctx.fillStyle = "#a35241";
+          ctx.fillRect(0, 0, w, h);
+          var rows = 8, cols = 4;
+          var rh = h / rows, cw = w / cols;
+          ctx.strokeStyle = "#cbd5e1";
+          ctx.lineWidth = 3;
+          for (var r = 0; r < rows; r++) {
+            var offset = (r % 2 === 0) ? 0 : cw / 2;
+            for (var c = -1; c <= cols; c++) {
+              ctx.fillStyle = (r + c) % 2 === 0 ? "#9a4738" : "#ab5947";
+              ctx.fillRect(c * cw + offset + 2, r * rh + 2, cw - 4, rh - 4);
+              ctx.strokeRect(c * cw + offset, r * rh, cw, rh);
+            }
+          }
+        }, 2, 2);
+
+        // Red-Brick Paver Walkway
+        var texRedPaver = makeCanvasTexture(256, 256, function (ctx, w, h) {
+          ctx.fillStyle = "#d6c7c1";
+          ctx.fillRect(0, 0, w, h);
+          var rows = 8, cols = 8;
+          var rh = h / rows, cw = w / cols;
+          for (var r = 0; r < rows; r++) {
+            for (var c = 0; c < cols; c++) {
+              ctx.fillStyle = ((r + c) % 2 === 0) ? "#b86b66" : "#c7857f";
+              ctx.fillRect(c * cw + 2, r * rh + 2, cw - 4, rh - 4);
+            }
+          }
+        }, 3, 7);
+
+        // Open Place Courtyard Tiles (rich warm sandstone & terracotta interlocking pavers)
+        var texOpenPlaceTiles = makeCanvasTexture(256, 256, function (ctx, w, h) {
+          ctx.fillStyle = "#64748b";
+          ctx.fillRect(0, 0, w, h);
+          var rows = 6, cols = 6;
+          var rh = h / rows, cw = w / cols;
+          for (var r = 0; r < rows; r++) {
+            for (var c = 0; c < cols; c++) {
+              ctx.fillStyle = ((r + c) % 2 === 0) ? "#b89f8d" : "#9c7260";
+              ctx.fillRect(c * cw + 2, r * rh + 2, cw - 4, rh - 4);
+            }
+          }
+        }, 6, 8);
+
+        // Alpana Floral Painted Walkway (horizontal along Path to Admin Building)
+        var texAlpana = makeCanvasTexture(512, 256, function (ctx, w, h) {
+          ctx.fillStyle = "#d4d4d8";
+          ctx.fillRect(0, 0, w, h);
+          var colors = ["#f43f5e", "#f59e0b", "#10b981", "#3b82f6", "#ec4899"];
+          for (var x = 64; x < w; x += 128) {
+            ctx.save();
+            ctx.translate(x, h / 2);
+            for (var i = 0; i < 8; i++) {
+              ctx.rotate(Math.PI / 4);
+              ctx.fillStyle = colors[i % colors.length];
+              ctx.globalAlpha = 0.55;
+              ctx.beginPath();
+              ctx.ellipse(26, 0, 20, 9, 0, 0, Math.PI * 2);
+              ctx.fill();
+            }
+            ctx.globalAlpha = 0.8;
+            ctx.fillStyle = "#fef08a";
+            ctx.beginPath();
+            ctx.arc(0, 0, 12, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.restore();
+          }
+        }, 4, 1);
+
+        // Vertical Golden BAUST Banner
+        var texBaustBanner = makeCanvasTexture(128, 512, function (ctx, w, h) {
+          ctx.fillStyle = "#5c6770";
+          ctx.fillRect(0, 0, w, h);
+          ctx.fillStyle = "#065f46";
+          ctx.beginPath();
+          ctx.arc(w / 2, 46, 30, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.strokeStyle = "#facc15";
+          ctx.lineWidth = 4;
+          ctx.stroke();
+          ctx.fillStyle = "#fef08a";
+          ctx.font = "bold 20px Arial";
+          ctx.textAlign = "center";
+          ctx.textBaseline = "middle";
+          ctx.fillText("★", w / 2, 46);
+          var letters = ["B", "A", "U", "S", "T"];
+          for (var i = 0; i < letters.length; i++) {
+            var y = 96 + i * 80;
+            ctx.fillStyle = "#047857";
+            ctx.fillRect(14, y, w - 28, 66);
+            ctx.strokeStyle = "#fde047";
+            ctx.lineWidth = 3;
+            ctx.strokeRect(14, y, w - 28, 66);
+            ctx.fillStyle = "#fde047";
+            ctx.font = "bold 46px Arial";
+            ctx.fillText(letters[i], w / 2, y + 36);
+          }
+        });
+
+        // Circular BAUST 2015 Emblem Plaque
+        var texEmblem = makeCanvasTexture(256, 256, function (ctx, w, h) {
+          ctx.fillStyle = "#e2e8f0";
+          ctx.beginPath();
+          ctx.arc(128, 128, 120, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.strokeStyle = "#064e3b";
+          ctx.lineWidth = 10;
+          ctx.stroke();
+          ctx.fillStyle = "#065f46";
+          ctx.beginPath();
+          ctx.arc(128, 118, 72, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.fillStyle = "#fef08a";
+          ctx.font = "bold 36px Arial";
+          ctx.textAlign = "center";
+          ctx.fillText("BAUST", 128, 130);
+          ctx.fillStyle = "#064e3b";
+          ctx.font = "bold 24px Arial";
+          ctx.fillText("2015", 128, 206);
+          ctx.font = "bold 14px Arial";
+          ctx.fillText("DISCIPLINE • KNOWLEDGE • MORALITY", 128, 232);
+        });
+
+        // Signboards Helper
+        function makeSignTexture(bg, fg, title, subtitle) {
+          return makeCanvasTexture(512, 128, function (ctx, w, h) {
+            ctx.fillStyle = bg;
+            ctx.fillRect(0, 0, w, h);
+            ctx.strokeStyle = "#fde047";
+            ctx.lineWidth = 6;
+            ctx.strokeRect(4, 4, w - 8, h - 8);
+            ctx.fillStyle = fg;
+            ctx.font = "bold 30px Arial";
+            ctx.textAlign = "center";
+            ctx.textBaseline = "middle";
+            ctx.fillText(title, w / 2, subtitle ? 48 : 64);
+            if (subtitle) {
+              ctx.font = "bold 22px Arial";
+              ctx.fillText(subtitle, w / 2, 90);
+            }
+          });
+        }
+
+        var texMainHeader = makeSignTexture("#6b7280", "#f8fafc", "বি এ ইউ এস টি একাডেমিক ভবন", "BAUST ACADEMIC BUILDING");
+        var texAdminSign = makeSignTexture("#f8fafc", "#0f766e", "প্রশাসনিক ভবন", "স্থাপিতঃ ২০১৫ • BAUST");
+        var texAbbasSign = makeSignTexture("#1e3a8a", "#ffffff", "Abbas Uddin Hall (Boys)", "BAUST Saidpur");
+        var texTaramonSign = makeSignTexture("#9d174d", "#ffffff", "Taramon Bibi Hall (Girls)", "BAUST Saidpur");
+        var texMedicalSign = makeSignTexture("#1e3a8a", "#ffffff", "BAUST Medical Center", "Saidpur • 24/7");
+        var texCafeSign = makeSignTexture("#065f46", "#fef08a", "BAUST CAFE", "Student Cafeteria");
+        var texResearchSign = makeSignTexture("#1e40af", "#fef08a", "Research Center", "Carpentry & Labs");
+        var texMechSign = makeSignTexture("#334155", "#fde047", "Mechatronics Club", "Single Floor");
+
+        var texShaheedSlab1 = makeCanvasTexture(256, 384, function (ctx, w, h) {
+          ctx.fillStyle = "#111827";
+          ctx.fillRect(0, 0, w, h);
+          ctx.strokeStyle = "#374151";
+          ctx.lineWidth = 2;
+          for (var i = 0; i < w; i += 64) { ctx.beginPath(); ctx.moveTo(i, 0); ctx.lineTo(i, h); ctx.stroke(); }
+          for (var j = 0; j < h; j += 64) { ctx.beginPath(); ctx.moveTo(0, j); ctx.lineTo(w, j); ctx.stroke(); }
+          ctx.fillStyle = "#f3f4f6";
+          ctx.font = "bold 26px Arial";
+          ctx.textAlign = "center";
+          ctx.fillText("মোদের গরব", w / 2, 95);
+          ctx.fillText("মোদের আশা", w / 2, 145);
+          ctx.fillText("আ মরি", w / 2, 195);
+          ctx.fillText("বাংলা ভাষা", w / 2, 245);
+        });
+        var texShaheedSlab2 = makeCanvasTexture(256, 320, function (ctx, w, h) {
+          ctx.fillStyle = "#111827";
+          ctx.fillRect(0, 0, w, h);
+          ctx.fillStyle = "#f3f4f6";
+          ctx.font = "bold 56px Arial";
+          ctx.textAlign = "center";
+          ctx.fillText("অ  আ", w / 2, 115);
+          ctx.fillText("ক  খ", w / 2, 225);
+        });
+
+        // --- 4. HELPER FUNCTIONS ---
+        var animatedFlags = [];
+        var roadVehicles = [];
+
+        function box(w, h, d, mat, x, y, z) {
+          var mesh = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat);
+          mesh.position.set(x || 0, y || 0, z || 0);
+          mesh.castShadow = true;
+          mesh.receiveShadow = true;
+          return mesh;
+        }
+
+        function createTree(x, z, scale, color) {
+          var g = new THREE.Group();
+          g.position.set(x, 0, z);
+          var s = scale || 1;
+          var trunk = new THREE.Mesh(
+            new THREE.CylinderGeometry(0.28 * s, 0.42 * s, 3.2 * s, 8),
+            new THREE.MeshStandardMaterial({ color: 0x5c4033, roughness: 0.9 })
+          );
+          trunk.position.y = 1.6 * s;
+          trunk.castShadow = true;
+          g.add(trunk);
+
+          var fMat = new THREE.MeshStandardMaterial({ color: color || 0x2d6a4f, roughness: 0.8 });
+          var offsets = [[0, 4.2, 0, 2.2], [-1.1, 3.6, 0.6, 1.5], [1.1, 3.7, -0.5, 1.6], [0, 5.1, 0.3, 1.4]];
+          for (var i = 0; i < offsets.length; i++) {
+            var o = offsets[i];
+            var leaf = new THREE.Mesh(new THREE.DodecahedronGeometry(o[3] * s, 1), fMat);
+            leaf.position.set(o[0] * s, o[1] * s, o[2] * s);
+            leaf.castShadow = true;
+            g.add(leaf);
+          }
+          scene.add(g);
+          return g;
+        }
+
+        function createPineTree(x, z, height) {
+          var g = new THREE.Group();
+          g.position.set(x, 0, z);
+          var h = height || 6;
+          var trunk = new THREE.Mesh(
+            new THREE.CylinderGeometry(0.18, 0.25, h * 0.35, 8),
+            new THREE.MeshStandardMaterial({ color: 0x4a3525, roughness: 0.9 })
+          );
+          trunk.position.y = h * 0.175;
+          g.add(trunk);
+
+          var cMat = new THREE.MeshStandardMaterial({ color: 0x1e4d2b, roughness: 0.8 });
+          for (var i = 0; i < 3; i++) {
+            var cone = new THREE.Mesh(new THREE.ConeGeometry((1.5 - i * 0.35), h * 0.42, 8), cMat);
+            cone.position.y = h * (0.35 + i * 0.22);
+            cone.castShadow = true;
+            g.add(cone);
+          }
+          scene.add(g);
+        }
+
+        function createShrub(x, z, radius, color) {
+          var s = new THREE.Mesh(
+            new THREE.SphereGeometry(radius || 0.75, 10, 10),
+            new THREE.MeshStandardMaterial({ color: color || 0x2f7d32, roughness: 0.85 })
+          );
+          s.position.set(x, (radius || 0.75) * 0.78, z);
+          s.castShadow = true;
+          scene.add(s);
+        }
+
+        function spawnRoadCar(x, z, dir, color) {
+          var car = new THREE.Group();
+          car.position.set(x, 0.15, z);
+          var bodyMat = new THREE.MeshStandardMaterial({ color: color, roughness: 0.32, metalness: 0.45 });
+          var glassMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.15, metalness: 0.7 });
+          var wheelMat = new THREE.MeshStandardMaterial({ color: 0x111827, roughness: 0.85 });
+          var rimMat = new THREE.MeshStandardMaterial({ color: 0xe2e8f0, metalness: 0.8, roughness: 0.2 });
+          var headMat = new THREE.MeshBasicMaterial({ color: 0xfef08a });
+          var tailMat = new THREE.MeshBasicMaterial({ color: 0xef4444 });
+
+          // Detailed Sedan body oriented East-West along X axis
+          car.add(box(4.6, 0.78, 2.1, bodyMat, 0, 0.68, 0));
+          car.add(box(2.4, 0.68, 1.88, bodyMat, -0.2, 1.36, 0));
+          car.add(box(2.15, 0.48, 1.94, glassMat, -0.2, 1.38, 0));
+          // Headlights & Taillights
+          car.add(box(0.12, 0.22, 0.42, headMat, 2.31, 0.72, -0.68));
+          car.add(box(0.12, 0.22, 0.42, headMat, 2.31, 0.72, 0.68));
+          car.add(box(0.12, 0.22, 0.46, tailMat, -2.31, 0.72, -0.66));
+          car.add(box(0.12, 0.22, 0.46, tailMat, -2.31, 0.72, 0.66));
+
+          // Wheels with alloy rims
+          var wPos = [[1.38, 0.4, -1.05], [1.38, 0.4, 1.05], [-1.38, 0.4, -1.05], [-1.38, 0.4, 1.05]];
+          for (var i = 0; i < wPos.length; i++) {
+            var w = new THREE.Mesh(new THREE.CylinderGeometry(0.4, 0.4, 0.3, 14), wheelMat);
+            w.rotation.x = Math.PI / 2;
+            w.position.set(wPos[i][0], wPos[i][1], wPos[i][2]);
+            car.add(w);
+            var rim = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.22, 0.32, 10), rimMat);
+            rim.rotation.x = Math.PI / 2;
+            rim.position.set(wPos[i][0], wPos[i][1], wPos[i][2]);
+            car.add(rim);
+          }
+          if (dir < 0) car.rotation.y = Math.PI;
+          scene.add(car);
+          roadVehicles.push({ mesh: car, dir: dir, speed: 9 + Math.random() * 5 });
+        }
+
+        // Iconic Green & White BAUST University Bus
+        function spawnCampusBus(x, z, dir) {
+          var bus = new THREE.Group();
+          bus.position.set(x, 0.15, z);
+          var greenMat = new THREE.MeshStandardMaterial({ color: 0x065f46, roughness: 0.42, metalness: 0.25 });
+          var whiteMat = new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.45 });
+          var glassMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.15, metalness: 0.7 });
+          var wheelMat = new THREE.MeshStandardMaterial({ color: 0x111827, roughness: 0.9 });
+          var headMat = new THREE.MeshBasicMaterial({ color: 0xfef08a });
+          var tailMat = new THREE.MeshBasicMaterial({ color: 0xef4444 });
+
+          // Lower green body + upper white cabin
+          bus.add(box(9.8, 1.35, 2.7, greenMat, 0, 1.2, 0));
+          bus.add(box(9.7, 1.45, 2.66, whiteMat, 0, 2.55, 0));
+          bus.add(box(9.76, 0.2, 2.72, new THREE.MeshStandardMaterial({ color: 0xfacc15 }), 0, 1.85, 0));
+          // Windows strip
+          for (var wx = -3.6; wx <= 3.6; wx += 1.8) {
+            bus.add(box(1.4, 0.92, 2.72, glassMat, wx, 2.58, 0));
+          }
+          // Front windshield + headlights + roof AC pods
+          bus.add(box(0.14, 1.1, 2.3, glassMat, 4.88, 2.48, 0));
+          bus.add(box(0.14, 0.28, 0.55, headMat, 4.92, 0.95, -0.88));
+          bus.add(box(0.14, 0.28, 0.55, headMat, 4.92, 0.95, 0.88));
+          bus.add(box(0.14, 0.28, 0.5, tailMat, -4.92, 0.95, -0.88));
+          bus.add(box(0.14, 0.28, 0.5, tailMat, -4.92, 0.95, 0.88));
+          bus.add(box(1.6, 0.36, 1.2, whiteMat, -2.0, 3.45, 0));
+          bus.add(box(1.6, 0.36, 1.2, whiteMat, 1.6, 3.45, 0));
+
+          [[3.0, 0.55, -1.35], [3.0, 0.55, 1.35], [-3.0, 0.55, -1.35], [-3.0, 0.55, 1.35]].forEach(function (wp) {
+            var bw = new THREE.Mesh(new THREE.CylinderGeometry(0.55, 0.55, 0.38, 14), wheelMat);
+            bw.rotation.x = Math.PI / 2;
+            bw.position.set(wp[0], wp[1], wp[2]);
+            bus.add(bw);
+          });
+
+          if (dir < 0) bus.rotation.y = Math.PI;
+          scene.add(bus);
+          roadVehicles.push({ mesh: bus, dir: dir, speed: 6.5 });
+        }
+
+        // Bangladeshi Green & Yellow CNG / Auto-Rickshaw
+        function spawnAutoRickshaw(x, z, dir) {
+          var cng = new THREE.Group();
+          cng.position.set(x, 0.15, z);
+          var gMat = new THREE.MeshStandardMaterial({ color: 0x15803d, roughness: 0.48 });
+          var yMat = new THREE.MeshStandardMaterial({ color: 0xfacc15, roughness: 0.5 });
+          var wheelMat = new THREE.MeshStandardMaterial({ color: 0x111827, roughness: 0.9 });
+          cng.add(box(2.5, 0.72, 1.45, gMat, 0, 0.58, 0));
+          cng.add(box(1.85, 0.88, 1.4, yMat, -0.15, 1.34, 0));
+          cng.add(box(0.12, 0.65, 1.1, new THREE.MeshStandardMaterial({ color: 0x38bdf8, roughness: 0.2 }), 1.24, 1.22, 0));
+          [[0.95, 0.28, 0], [-0.85, 0.28, -0.68], [-0.85, 0.28, 0.68]].forEach(function (wp) {
+            var w = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.28, 0.22, 12), wheelMat);
+            w.rotation.x = Math.PI / 2;
+            w.position.set(wp[0], wp[1], wp[2]);
+            cng.add(w);
+          });
+          if (dir < 0) cng.rotation.y = Math.PI;
+          scene.add(cng);
+          roadVehicles.push({ mesh: cng, dir: dir, speed: 7.2 });
+        }
+
+        // --- 5. GROUND, MAIN ROAD (EAST-WEST) & SIDE ROADS (WITH REALISTIC TEXTURES) ---
+        var ground = new THREE.Mesh(
+          new THREE.PlaneGeometry(460, 460),
+          new THREE.MeshStandardMaterial({ map: texGrass, roughness: 0.95 })
+        );
+        ground.rotation.x = -Math.PI / 2;
+        ground.receiveShadow = true;
+        scene.add(ground);
+
+        var roadMat = new THREE.MeshStandardMaterial({ map: texAsphalt, roughness: 0.88 });
+        var dashMat = new THREE.MeshBasicMaterial({ color: 0xf8fafc });
+
+        // Main East-West Road (extended slightly so it runs past Abbas Uddin & Taramon Bibi Halls)
+        var roadZ = 16;
+        var mainRoad = box(350, 0.14, 11, roadMat, 0, 0.06, roadZ);
+        mainRoad.castShadow = false;
+        scene.add(mainRoad);
+
+        for (var rx = -165; rx <= 165; rx += 9) {
+          var dash = box(4.4, 0.16, 0.28, dashMat, rx, 0.07, roadZ);
+          dash.castShadow = false;
+          scene.add(dash);
+        }
+
+        // Sidewalks along Main Road (with concrete expansion joints)
+        var sidewalkMat = new THREE.MeshStandardMaterial({ map: texSidewalk, roughness: 0.82 });
+        scene.add(box(350, 0.18, 2.2, sidewalkMat, 0, 0.09, roadZ - 6.6));
+        scene.add(box(350, 0.18, 2.2, sidewalkMat, 0, 0.09, roadZ + 6.6));
+
+        // Proper Asphalt Road beside Abbas Uddin Hall (between Random Building & Abbas Uddin Hall)
+        var westProperRoadX = -96;
+        var westProperRoad = box(10, 0.14, 114, roadMat, westProperRoadX, 0.06, 78);
+        westProperRoad.castShadow = false;
+        scene.add(westProperRoad);
+        for (var wrz = 26; wrz <= 130; wrz += 9) {
+          var wrDash = box(0.26, 0.16, 4.2, dashMat, westProperRoadX, 0.07, wrz);
+          wrDash.castShadow = false;
+          scene.add(wrDash);
+        }
+        scene.add(box(1.1, 0.16, 114, sidewalkMat, westProperRoadX - 5.55, 0.08, 78));
+        scene.add(box(1.1, 0.16, 114, sidewalkMat, westProperRoadX + 5.55, 0.08, 78));
+
+        // Small Dirt Side Road (North-South) between Abbas Uddin Hall & Mechatronics Club
+        var sideRoadX = -44;
+        var dirtRoadMat = new THREE.MeshStandardMaterial({ map: texDirtRoad, roughness: 0.96 });
+        var sideRoad = box(5.5, 0.12, 62, dirtRoadMat, sideRoadX, 0.05, 51);
+        sideRoad.castShadow = false;
+        scene.add(sideRoad);
+
+        // Dirt Road between Expanded Research Area & Taramon Bibi Hall (moved East with its boundary)
+        var eastDirtRoad = box(13.0, 0.12, 54, dirtRoadMat, 96, 0.05, 48);
+        eastDirtRoad.castShadow = false;
+        scene.add(eastDirtRoad);
+
+        // Zebra Crosswalks near Main Gate & Second Gate
+        [30, -34].forEach(function (zx) {
+          for (var zOff = -4; zOff <= 4; zOff += 1.6) {
+            var stripe = box(4.0, 0.17, 0.8, dashMat, zx, 0.07, roadZ + zOff);
+            stripe.castShadow = false;
+            scene.add(stripe);
+          }
+        });
+
+        // Utility Poles along Main Road
+        var poleMat = new THREE.MeshStandardMaterial({ color: 0x4b5563, roughness: 0.8 });
+        for (var px = -95; px <= 95; px += 32) {
+          scene.add(box(0.32, 9.5, 0.32, poleMat, px, 4.75, roadZ - 8.2));
+          scene.add(box(0.2, 0.2, 2.2, poleMat, px, 9.0, roadZ - 8.2));
+        }
+
+        // Animated Vehicles on Main Road (Sedans, BAUST Bus & CNG Auto-Rickshaws)
+        spawnRoadCar(-60, roadZ - 2.6, 1, 0x0ea5e9);
+        spawnRoadCar(25, roadZ + 2.6, -1, 0xf8fafc);
+        spawnRoadCar(95, roadZ + 2.6, -1, 0xe11d48);
+        spawnCampusBus(-110, roadZ - 2.6, 1);
+        spawnCampusBus(125, roadZ + 2.6, -1);
+        spawnAutoRickshaw(-10, roadZ - 2.6, 1);
+        spawnAutoRickshaw(60, roadZ + 2.6, -1);
+
+        // --- 6. PERIMETER FENCE, BOUNDARY WALL, MAIN GATE & SECOND GATE ---
+        var brickMat = new THREE.MeshStandardMaterial({ map: texBrick, roughness: 0.85 });
+        var whiteRailMat = new THREE.MeshStandardMaterial({ color: 0xe2e8f0, roughness: 0.7 });
+        var wallMat = new THREE.MeshStandardMaterial({ color: 0xd6d3d1, roughness: 0.88 });
+        var wallCapMat = new THREE.MeshStandardMaterial({ color: 0xa35241, roughness: 0.82 });
+
+        // Helper to draw a brick-capped boundary wall segment between (x1, z1) and (x2, z2)
+        function addBoundaryWall(x1, z1, x2, z2, height) {
+          var h = height || 2.8;
+          var dx = x2 - x1;
+          var dz = z2 - z1;
+          var len = Math.sqrt(dx * dx + dz * dz);
+          var cx = (x1 + x2) / 2;
+          var cz = (z1 + z2) / 2;
+          var isHoriz = Math.abs(dx) >= Math.abs(dz);
+          var w = isHoriz ? len : 0.65;
+          var d = isHoriz ? 0.65 : len;
+          scene.add(box(w, h, d, wallMat, cx, h / 2, cz));
+          scene.add(box(w + (isHoriz ? 0.1 : 0.22), 0.28, d + (isHoriz ? 0.22 : 0.1), wallCapMat, cx, h + 0.14, cz));
+          // End pillars for crisp architectural look
+          scene.add(box(1.0, h + 0.5, 1.0, brickMat, x1, (h + 0.5) / 2, z1));
+          scene.add(box(1.0, h + 0.5, 1.0, brickMat, x2, (h + 0.5) / 2, z2));
+        }
+
+        // Front North-Campus road fence (z = 8.2)
+        for (var fx = -76; fx <= 76; fx += 6) {
+          // Openings for Main Gate (24..36), ATM Booths (38..52) and Second Gate (-44..-32)
+          if ((fx > 23 && fx < 37) || (fx >= 38 && fx <= 52) || (fx > -45 && fx < -31)) continue;
+          scene.add(box(0.5, 2.3, 0.5, brickMat, fx, 1.15, 8.2));
+          scene.add(box(5.5, 1.5, 0.14, whiteRailMat, fx + 3, 0.9, 8.2));
+        }
+
+        // Full North Campus Boundary Wall (following the red stepped outline)
+        addBoundaryWall(-76, 8.2, -76, -72);    // West wall (Medical Center, Shed, Admin)
+        addBoundaryWall(-76, -72, 32, -72);     // North-West wall (behind Admin & Shaheed Minar)
+        addBoundaryWall(32, -72, 32, -48);      // Step down (between Shaheed Minar & Pond)
+        addBoundaryWall(32, -48, 76, -48);      // North-East wall (behind Academic Building)
+        addBoundaryWall(76, -48, 76, 8.2);      // East wall (east side of Academic Building)
+
+        // South Campus Compound Boundary Wall (Mechatronics Club, CAFE, Research Center)
+        // North edge along Main Road (z = 23.8) with 2 small gate openings at Mechatronics & CAFE
+        addBoundaryWall(-38, 23.8, -26, 23.8);  // West of Mechatronics gate
+        addBoundaryWall(-18, 23.8, 0, 23.8);    // Between Mechatronics gate and CAFE gate
+        addBoundaryWall(8, 23.8, 89, 23.8);     // East of CAFE gate to expanded Research area
+        addBoundaryWall(-38, 23.8, -38, 60);    // West wall (along dirt Side Road)
+        addBoundaryWall(89, 23.8, 89, 60);      // East wall (west side of moved Dirt Road)
+        addBoundaryWall(-38, 60, 89, 60);       // Back (South) boundary behind Research, CAFE & Club
+
+        // Small gate frames at Mechatronics Club & CAFE openings
+        [-22, 4].forEach(function (gx) {
+          scene.add(box(0.9, 3.2, 0.9, brickMat, gx - 4, 1.6, 23.8));
+          scene.add(box(0.9, 3.2, 0.9, brickMat, gx + 4, 1.6, 23.8));
+          scene.add(box(8.8, 0.45, 0.65, wallCapMat, gx, 3.3, 23.8));
+        });
+
+        // Taramon Bibi Hall Boundary Wall (East of moved Dirt Road, x: 103..162, z: 23.8..60)
+        addBoundaryWall(103, 23.8, 103, 60);    // West wall (along East Dirt Road)
+        addBoundaryWall(103, 23.8, 127, 23.8);  // Front wall (west of Taramon gate)
+        addBoundaryWall(137, 23.8, 162, 23.8);  // Front wall (east of Taramon gate)
+        addBoundaryWall(162, 23.8, 162, 60);    // East wall
+        addBoundaryWall(103, 60, 162, 60);      // Back wall
+        scene.add(box(1.0, 3.4, 1.0, brickMat, 127, 1.7, 23.8));
+        scene.add(box(1.0, 3.4, 1.0, brickMat, 137, 1.7, 23.8));
+        scene.add(box(11.0, 0.48, 0.7, wallCapMat, 132, 3.55, 23.8));
+
+        // Abbas Uddin Hall Boundary Wall (Far South-West, x: -160..-108, z: 23.8..60)
+        addBoundaryWall(-160, 23.8, -160, 60);    // West wall
+        addBoundaryWall(-160, 23.8, -139, 23.8);  // Front wall (west of Abbas gate)
+        addBoundaryWall(-129, 23.8, -108, 23.8);  // Front wall (east of Abbas gate)
+        addBoundaryWall(-108, 23.8, -108, 60);    // East wall (along West proper road)
+        addBoundaryWall(-160, 60, -108, 60);      // Back wall
+        scene.add(box(1.0, 3.4, 1.0, brickMat, -139, 1.7, 23.8));
+        scene.add(box(1.0, 3.4, 1.0, brickMat, -129, 1.7, 23.8));
+        scene.add(box(11.0, 0.48, 0.7, wallCapMat, -134, 3.55, 23.8));
+
+        // Main Gate (East-Center, below Open Place / Academic Building)
+        function buildMainGate() {
+          var g = new THREE.Group();
+          g.position.set(30, 0, 8.2);
+          g.add(box(2.2, 5.8, 2.4, brickMat, -5.0, 2.9, 0));
+          g.add(box(2.2, 5.8, 2.4, brickMat, 5.0, 2.9, 0));
+          g.add(box(12.6, 1.7, 2.2, brickMat, 0, 5.6, 0));
+          // Guard post with green pitched roof
+          g.add(box(3.4, 3.2, 3.4, new THREE.MeshStandardMaterial({ color: 0xe5e7eb }), -8.0, 1.6, -1.6));
+          var roof = new THREE.Mesh(
+            new THREE.ConeGeometry(3.0, 1.4, 4),
+            new THREE.MeshStandardMaterial({ color: 0x065f46, roughness: 0.6 })
+          );
+          roof.position.set(-8.0, 3.9, -1.6);
+          roof.rotation.y = Math.PI / 4;
+          g.add(roof);
+          scene.add(g);
+        }
+        buildMainGate();
+
+        // Second Gate (West side, right between Medical Center and Open Field)
+        function buildSecondGate() {
+          var g = new THREE.Group();
+          g.position.set(-38, 0, 8.2);
+          g.add(box(1.8, 4.8, 1.8, brickMat, -4.0, 2.4, 0));
+          g.add(box(1.8, 4.8, 1.8, brickMat, 4.0, 2.4, 0));
+          g.add(box(6.4, 2.8, 0.22, whiteRailMat, 0, 1.5, 0));
+          // Second Gate internal drive heading north beside Open Field
+          var drive = box(8.0, 0.14, 42, new THREE.MeshStandardMaterial({ color: 0xb8b2aa, roughness: 0.9 }), 0, 0.08, -21);
+          drive.castShadow = false;
+          g.add(drive);
+          scene.add(g);
+        }
+        buildSecondGate();
+
+        // --- 7. ACADEMIC BUILDING (East Side of Open Place, 6-Story with Atrium) ---
+        function buildMainAcademicBuilding() {
+          var g = new THREE.Group();
+          g.position.set(52, 0, -20);
+
+          var greyMat = new THREE.MeshStandardMaterial({ color: 0x8f9aa3, roughness: 0.82 });
+          var pinkTrimMat = new THREE.MeshStandardMaterial({ color: 0xd96b78, roughness: 0.7 });
+          var peachMat = new THREE.MeshStandardMaterial({ color: 0xe5b899, roughness: 0.85 });
+          var whiteMat = new THREE.MeshStandardMaterial({ color: 0xf1f5f9, roughness: 0.75 });
+          var winMat = new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.3, metalness: 0.45 });
+
+          var H = 22.8; // 6 stories
+          var W = 26;   // Narrower East-West width matching Full map update.jpg
+          var D = 46;   // Long North-South depth matching Full map update.jpg
+          var wallT = 6.5;
+
+          // Four perimeter wings forming the open Central Atrium
+          g.add(box(W, H, wallT, greyMat, 0, H / 2, D / 2 - wallT / 2));   // South (facing Main Road)
+          g.add(box(W, H, wallT, greyMat, 0, H / 2, -D / 2 + wallT / 2));  // North (Rear)
+          g.add(box(wallT, H, D - wallT * 2, greyMat, -W / 2 + wallT / 2, H / 2, 0)); // West (facing Open Place)
+          g.add(box(wallT, H, D - wallT * 2, greyMat, W / 2 - wallT / 2, H / 2, 0));  // East
+
+          // Coral-pink roof parapet trim around perimeter
+          g.add(box(W + 0.6, 1.1, wallT + 0.4, pinkTrimMat, 0, H + 0.55, D / 2 - wallT / 2));
+          g.add(box(W + 0.6, 1.1, wallT + 0.4, pinkTrimMat, 0, H + 0.55, -D / 2 + wallT / 2));
+          g.add(box(wallT + 0.4, 1.1, D - wallT * 2, pinkTrimMat, -W / 2 + wallT / 2, H + 0.55, 0));
+          g.add(box(wallT + 0.4, 1.1, D - wallT * 2, pinkTrimMat, W / 2 - wallT / 2, H + 0.55, 0));
+
+          // Central Atrium mossy green floor + Fire safety stand (from academic building center -2.jpg)
+          g.add(box(W - wallT * 2 + 0.4, 0.25, D - wallT * 2 + 0.4,
+            new THREE.MeshStandardMaterial({ color: 0x4d7c3f, roughness: 0.95 }), 0, 0.14, 0));
+          g.add(box(2.8, 1.4, 0.7, new THREE.MeshStandardMaterial({ color: 0xdc2626, roughness: 0.6 }), 0, 0.8, -D / 2 + wallT + 2.6));
+
+          // --- WALKABLE CORRIDOR BALCONIES, PILLARS, RAILINGS & CLASSROOM DOORS (Floors 0..5) ---
+          var doorWoodMat = new THREE.MeshStandardMaterial({ color: 0x6b4423, roughness: 0.72 });
+          var doorFrameMat = new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.6 });
+          var handleMat = new THREE.MeshStandardMaterial({ color: 0xcbd5e1, metalness: 0.8, roughness: 0.25 });
+          var railMat = new THREE.MeshStandardMaterial({ color: 0x94a3b8, metalness: 0.75, roughness: 0.28 });
+
+          var innerW = W - wallT * 2; // 13
+          var innerD = D - wallT * 2; // 33
+          var corrW = 1.8;            // Walkable corridor width
+
+          for (var f = 0; f <= 5; f++) {
+            var fy = f * 3.8;
+            var slabY = f === 0 ? 0.24 : fy;
+
+            // Wide walkable corridor balcony slabs wrapping all 4 atrium sides
+            g.add(box(innerW, 0.28, corrW, peachMat, 0, slabY, D / 2 - wallT - corrW / 2));     // South
+            g.add(box(innerW, 0.28, corrW, peachMat, 0, slabY, -D / 2 + wallT + corrW / 2));    // North
+            g.add(box(corrW, 0.28, innerD - corrW * 2, peachMat, -W / 2 + wallT + corrW / 2, slabY, 0)); // West
+            g.add(box(corrW, 0.28, innerD - corrW * 2, peachMat, W / 2 - wallT - corrW / 2, slabY, 0));  // East
+
+            // Horizontal stainless-steel railings (3 sleek bars) on all 4 sides of each floor
+            var railSouthZ = D / 2 - wallT - corrW + 0.08;
+            var railNorthZ = -D / 2 + wallT + corrW - 0.08;
+            var railWestX  = -W / 2 + wallT + corrW - 0.08;
+            var railEastX  = W / 2 - wallT - corrW + 0.08;
+            var railSpanX = innerW - corrW * 2;
+            var railSpanZ = innerD - corrW * 2;
+
+            [0.36, 0.72, 1.08].forEach(function (rh) {
+              g.add(box(railSpanX, 0.07, 0.07, railMat, 0, slabY + rh, railSouthZ));
+              g.add(box(railSpanX, 0.07, 0.07, railMat, 0, slabY + rh, railNorthZ));
+              g.add(box(0.07, 0.07, railSpanZ, railMat, railWestX, slabY + rh, 0));
+              g.add(box(0.07, 0.07, railSpanZ, railMat, railEastX, slabY + rh, 0));
+            });
+
+            // Vertical peach concrete corridor pillars & steel railing posts
+            [-4.6, 4.6].forEach(function (px) {
+              g.add(box(0.32, 3.8, 0.32, peachMat, px, fy + 1.9, railSouthZ));
+              g.add(box(0.32, 3.8, 0.32, peachMat, px, fy + 1.9, railNorthZ));
+            });
+            [-14.6, -7.2, 0, 7.2, 14.6].forEach(function (pz) {
+              g.add(box(0.32, 3.8, 0.32, peachMat, railWestX, fy + 1.9, pz));
+              g.add(box(0.32, 3.8, 0.32, peachMat, railEastX, fy + 1.9, pz));
+            });
+
+            // Classroom Doors along the East, West & North Atrium Corridors
+            var doorY = fy + 1.15;
+            var handleY = fy + 1.08;
+
+            // East wing classroom doors (facing West into Atrium)
+            [-9, 0, 9].forEach(function (dz) {
+              g.add(box(0.18, 2.35, 1.35, doorFrameMat, W / 2 - wallT - 0.04, doorY, dz));
+              g.add(box(0.22, 2.15, 1.08, doorWoodMat, W / 2 - wallT - 0.06, doorY - 0.05, dz));
+              g.add(box(0.26, 0.12, 0.12, handleMat, W / 2 - wallT - 0.08, handleY, dz + 0.35));
+            });
+
+            // West wing classroom doors (skip ground-floor entrance bay at z = +14)
+            [-9, 0, 9].forEach(function (dz) {
+              if (f === 0 && dz === 9) return;
+              g.add(box(0.18, 2.35, 1.35, doorFrameMat, -W / 2 + wallT + 0.04, doorY, dz));
+              g.add(box(0.22, 2.15, 1.08, doorWoodMat, -W / 2 + wallT + 0.06, doorY - 0.05, dz));
+              g.add(box(0.26, 0.12, 0.12, handleMat, -W / 2 + wallT + 0.08, handleY, dz - 0.35));
+            });
+
+            // North wing classroom doors (facing South into Atrium)
+            [-3.2, 3.2].forEach(function (dx) {
+              g.add(box(1.35, 2.35, 0.18, doorFrameMat, dx, doorY, -D / 2 + wallT + 0.04));
+              g.add(box(1.08, 2.15, 0.22, doorWoodMat, dx, doorY - 0.05, -D / 2 + wallT + 0.06));
+              g.add(box(0.12, 0.12, 0.26, handleMat, dx + 0.35, handleY, -D / 2 + wallT + 0.08));
+            });
+          }
+
+          // White recessed windows on West (facing Open Place) and East facades
+          for (var row = 0; row < 6; row++) {
+            var wy = 2.0 + row * 3.7;
+            for (var wz = -18; wz <= 18; wz += 4.5) {
+              // Skip windows behind the West-facing Main Entrance (z: -6..+6, floors 0..1)
+              if (wz >= -6 && wz <= 6 && row <= 1) continue;
+              // Skip windows behind the moved vertical BAUST banner (z: 13.5)
+              if (wz === 13.5 && row >= 1 && row <= 5) continue;
+              g.add(box(0.22, 2.7, 2.8, whiteMat, -W / 2 - 0.08, wy, wz));
+              g.add(box(0.26, 1.9, 2.1, winMat, -W / 2 - 0.12, wy + 0.1, wz));
+              g.add(box(0.22, 2.7, 2.8, whiteMat, W / 2 + 0.08, wy, wz));
+              g.add(box(0.26, 1.9, 2.1, winMat, W / 2 + 0.12, wy + 0.1, wz));
+            }
+            // Full clean window grid on South facade (facing Main Road)
+            for (var wx = -9; wx <= 9; wx += 4.5) {
+              g.add(box(2.8, 2.7, 0.22, whiteMat, wx, wy, D / 2 + 0.08));
+              g.add(box(2.1, 1.9, 0.26, winMat, wx, wy + 0.1, D / 2 + 0.12));
+            }
+          }
+
+          var doorDarkMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.55 });
+
+          // West-facing Entrance Portico, Pillars, Doorway & Stairs (moved LEFT to the middle red box)
+          var entZ = -0.5;
+          g.add(box(0.5, 6.2, 12.6, peachMat, -W / 2 - 0.2, 3.1, entZ));
+          g.add(box(0.62, 3.6, 5.8, doorDarkMat, -W / 2 - 0.24, 1.85, entZ));
+          // Overhang canopy across top of portico
+          g.add(box(3.4, 0.42, 13.0, peachMat, -W / 2 - 1.6, 6.2, entZ));
+          for (var s = 0; s < 5; s++) {
+            g.add(box(0.8, 0.32, 12.2, whiteMat, -W / 2 - 3.4 + s * 0.65, 0.16 + s * 0.28, entZ));
+          }
+          var colGeo = new THREE.CylinderGeometry(0.4, 0.4, 6.0, 14);
+          var c1 = new THREE.Mesh(colGeo, peachMat); c1.position.set(-W / 2 - 1.9, 3.0, entZ - 4.6); g.add(c1);
+          var c2 = new THREE.Mesh(colGeo, peachMat); c2.position.set(-W / 2 - 1.9, 3.0, entZ); g.add(c2);
+          var c3 = new THREE.Mesh(colGeo, peachMat); c3.position.set(-W / 2 - 1.9, 3.0, entZ + 4.6); g.add(c3);
+
+          // Bangla Header Signboard above entrance (facing West)
+          var headerMesh = new THREE.Mesh(
+            new THREE.BoxGeometry(0.3, 1.5, 10.6),
+            new THREE.MeshStandardMaterial({ map: texMainHeader, roughness: 0.5 })
+          );
+          headerMesh.position.set(-W / 2 - 0.35, 7.05, entZ);
+          g.add(headerMesh);
+
+          // Circular BAUST 2015 Emblem Plaque (beside the portico)
+          var emblem = new THREE.Mesh(
+            new THREE.CylinderGeometry(1.15, 1.15, 0.18, 28),
+            new THREE.MeshStandardMaterial({ map: texEmblem, roughness: 0.35, metalness: 0.4 })
+          );
+          emblem.rotation.z = Math.PI / 2;
+          emblem.position.set(-W / 2 - 0.28, 5.2, entZ + 7.8);
+          g.add(emblem);
+
+          // Tall Golden Vertical B-A-U-S-T Banner moved to the West (front/pillar) side
+          var banner = new THREE.Mesh(
+            new THREE.BoxGeometry(3.8, 17.5, 0.3),
+            new THREE.MeshStandardMaterial({ map: texBaustBanner, roughness: 0.45 })
+          );
+          banner.rotation.y = -Math.PI / 2;
+          banner.position.set(-W / 2 - 0.26, 12.2, 13.5);
+          g.add(banner);
+
+          // Rooftop Stair Bulkhead & Water Tanks
+          g.add(box(7, 3.8, 5, peachMat, -5, H + 1.9, -15));
+          var tankMat = new THREE.MeshStandardMaterial({ color: 0x1f2937, roughness: 0.5 });
+          var tank1 = new THREE.Mesh(new THREE.CylinderGeometry(1.2, 1.2, 2.6, 14), tankMat);
+          tank1.position.set(6, H + 1.6, -15);
+          var tank2 = tank1.clone(); tank2.position.x = 9;
+          g.add(tank1, tank2);
+
+          // Large Mature Mango Tree near Academic Building West Entrance
+          createTree(-W / 2 - 5.2, -11, 1.4, 0x265c36);
+
+          scene.add(g);
+        }
+        buildMainAcademicBuilding();
+
+        // --- 8. OPEN PLACE (Tiled Courtyard Plaza, Red-Brick Walkway, Flag & Shrubs) ---
+        var openPlaceTileMat = new THREE.MeshStandardMaterial({ map: texOpenPlaceTiles, roughness: 0.82 });
+        var openPlaceLawn = box(34, 0.12, 42, openPlaceTileMat, 18, 0.06, -15);
+        openPlaceLawn.castShadow = false;
+        scene.add(openPlaceLawn);
+
+        // Additional Tiled Plaza Extension matching the user's red polygon (Shaheed Minar / Admin / Academic corner)
+        var shaheedPlazaMain = box(20, 0.12, 24, openPlaceTileMat, 22, 0.06, -48);
+        shaheedPlazaMain.castShadow = false;
+        scene.add(shaheedPlazaMain);
+
+        var shaheedPlazaEast = box(7, 0.12, 12, openPlaceTileMat, 35.5, 0.06, -42);
+        shaheedPlazaEast.castShadow = false;
+        scene.add(shaheedPlazaEast);
+
+        // Realistic Campus Benches & Garden Lamp Posts around Open Place & Shaheed Minar Plaza
+        var benchWoodMat = new THREE.MeshStandardMaterial({ color: 0x7c4a21, roughness: 0.72 });
+        var ironMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, metalness: 0.6, roughness: 0.35 });
+        var lampBulbMat = new THREE.MeshBasicMaterial({ color: 0xfef9c3 });
+        [[18, -39, 0], [26, -39, 0], [16, -24, Math.PI / 2], [16, -10, Math.PI / 2]].forEach(function (bp) {
+          var bg = new THREE.Group();
+          bg.position.set(bp[0], 0.12, bp[1]);
+          bg.rotation.y = bp[2];
+          bg.add(box(2.4, 0.12, 0.65, benchWoodMat, 0, 0.48, 0)); // seat
+          bg.add(box(2.4, 0.45, 0.1, benchWoodMat, 0, 0.8, -0.3)); // backrest
+          bg.add(box(0.12, 0.48, 0.6, ironMat, -0.95, 0.24, 0));
+          bg.add(box(0.12, 0.48, 0.6, ironMat, 0.95, 0.24, 0));
+          scene.add(bg);
+        });
+        [[13, -38], [30, -38], [13, -2], [30, -2], [13, -55], [29, -55]].forEach(function (lp) {
+          var poleMesh = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.12, 4.2, 10), ironMat);
+          poleMesh.position.set(lp[0], 2.1, lp[1]);
+          poleMesh.castShadow = true;
+          scene.add(poleMesh);
+          var globe = new THREE.Mesh(new THREE.SphereGeometry(0.28, 10, 10), lampBulbMat);
+          globe.position.set(lp[0], 4.35, lp[1]);
+          scene.add(globe);
+        });
+
+        var lawnWalk = box(3.6, 0.15, 44, new THREE.MeshStandardMaterial({ map: texRedPaver, roughness: 0.88 }), 27, 0.09, -14);
+        lawnWalk.castShadow = false;
+        scene.add(lawnWalk);
+
+        // Waving Bangladesh National Flag (moved to the middle edge of Open Field)
+        var flagPedestal = new THREE.Mesh(
+          new THREE.BoxGeometry(2.6, 0.5, 2.6),
+          new THREE.MeshStandardMaterial({ color: 0xe2e8f0, roughness: 0.75 })
+        );
+        flagPedestal.position.set(-12, 0.25, -1.5);
+        scene.add(flagPedestal);
+
+        var pole = new THREE.Mesh(
+          new THREE.CylinderGeometry(0.12, 0.16, 12, 10),
+          new THREE.MeshStandardMaterial({ color: 0xe2e8f0, metalness: 0.6, roughness: 0.3 })
+        );
+        pole.position.set(-12, 6, -1.5);
+        scene.add(pole);
+
+        var flagGeo = new THREE.PlaneGeometry(4.2, 2.6, 12, 6);
+        var flagTex = makeCanvasTexture(256, 160, function (ctx, w, h) {
+          ctx.fillStyle = "#006a4e";
+          ctx.fillRect(0, 0, w, h);
+          ctx.fillStyle = "#f42a41";
+          ctx.beginPath();
+          ctx.arc(w * 0.45, h * 0.5, 48, 0, Math.PI * 2);
+          ctx.fill();
+        });
+        var flagMesh = new THREE.Mesh(flagGeo, new THREE.MeshStandardMaterial({ map: flagTex, side: THREE.DoubleSide }));
+        flagMesh.position.set(-9.9, 10.6, -1.5);
+        scene.add(flagMesh);
+        animatedFlags.push(flagMesh);
+
+        // Trimmed shrubs & conical pine saplings on Open Place lawn
+        var shrubPositions = [[23.5, -2], [23.5, -8], [23.5, -20], [23.5, -28], [30.5, -4], [30.5, -16], [30.5, -26]];
+        for (var sp = 0; sp < shrubPositions.length; sp++) {
+          createShrub(shrubPositions[sp][0], shrubPositions[sp][1], 0.85, sp % 2 === 0 ? 0x2f7d32 : 0xdc2626);
+        }
+        createPineTree(14, -6, 7.2);
+        createPineTree(14, -18, 6.4);
+        createPineTree(14, -28, 6.8);
+
+        // --- 9. SHAHEED MINAR (Pushed further back North of Open Place, facing South +Z) ---
+        function buildShaheedMinar() {
+          var g = new THREE.Group();
+          g.position.set(20, 0, -64);
+          g.rotation.y = 0; // Facing South toward Open Place & Main Road
+
+          var blackMat = new THREE.MeshStandardMaterial({ color: 0x18181b, roughness: 0.45, metalness: 0.2 });
+          var pinkMat = new THREE.MeshStandardMaterial({ color: 0xd96b78, roughness: 0.7 });
+          var greyMat = new THREE.MeshStandardMaterial({ color: 0x9ca3af, roughness: 0.8 });
+
+          g.add(box(14, 0.45, 7.5, blackMat, 0, 0.22, 0));
+          g.add(box(12, 0.45, 6.0, blackMat, 0, 0.65, -0.3));
+
+          var slab1 = box(3.2, 5.6, 0.45, new THREE.MeshStandardMaterial({ map: texShaheedSlab1 }), -1.8, 3.65, -1.6);
+          var slab2 = box(2.6, 4.4, 0.45, new THREE.MeshStandardMaterial({ map: texShaheedSlab2 }), 1.9, 3.05, -1.6);
+          g.add(slab1, slab2);
+
+          g.add(box(0.5, 5.0, 0.5, pinkMat, -3.7, 3.35, -1.6));
+          g.add(box(0.5, 4.0, 0.5, pinkMat, 3.5, 2.85, -1.6));
+
+          g.add(box(1.2, 1.4, 6.4, greyMat, -6.2, 0.7, 0));
+          g.add(box(1.2, 1.4, 6.4, greyMat, 6.2, 0.7, 0));
+
+          scene.add(g);
+        }
+        buildShaheedMinar();
+
+        // --- 10. ADMIN BUILDING (North of Open Field & Path to Admin Building) ---
+        function buildAdminBuilding() {
+          var g = new THREE.Group();
+          g.position.set(-16, 0, -52);
+
+          var bodyMat = new THREE.MeshStandardMaterial({ color: 0x64748b, roughness: 0.8 });
+          var pinkMat = new THREE.MeshStandardMaterial({ color: 0xe8798a, roughness: 0.65 });
+          var roofMat = new THREE.MeshStandardMaterial({ map: texCorrugatedRoof, roughness: 0.48, metalness: 0.22 });
+
+          // Rectangular courtyard layout (matching admin building - top view.jpg & Full map update.jpg)
+          var wings = [
+            { x: 0, z: 9, w: 54, d: 8 },    // South (Front) wing
+            { x: 0, z: -9, w: 54, d: 8 },   // North (Rear) wing
+            { x: -23, z: 0, w: 8, d: 12 },  // West wing
+            { x: 23, z: 0, w: 8, d: 12 }    // East wing
+          ];
+          for (var i = 0; i < wings.length; i++) {
+            var w = wings[i];
+            g.add(box(w.w, 4.2, w.d, bodyMat, w.x, 2.1, w.z));
+            g.add(box(w.w + 1.2, 1.0, w.d + 1.2, roofMat, w.x, 4.7, w.z));
+          }
+
+          // Pink vertical decorative fins along the South Front Wall
+          for (var fx = -24; fx <= 24; fx += 3.5) {
+            g.add(box(0.45, 4.0, 0.65, pinkMat, fx, 2.0, 13.2));
+          }
+
+          // Inner green courtyard lawn
+          var innerLawn = box(38, 0.14, 10, new THREE.MeshStandardMaterial({ color: 0x5cb842, roughness: 0.9 }), 0, 0.07, 0);
+          innerLawn.castShadow = false;
+          g.add(innerLawn);
+
+          // Small Entrance on the East side (Shaheed Minar side) of Admin Building
+          g.add(box(1.4, 3.1, 3.8, new THREE.MeshStandardMaterial({ color: 0xe2e8f0, roughness: 0.7 }), 27.3, 1.55, -2));
+          g.add(box(0.4, 2.5, 2.4, new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.6 }), 27.9, 1.25, -2));
+          g.add(box(2.2, 0.35, 4.6, roofMat, 27.8, 3.25, -2));
+          g.add(box(1.2, 0.24, 3.6, new THREE.MeshStandardMaterial({ color: 0xcbd5e1 }), 28.4, 0.12, -2));
+
+          // Dramatic angled green MAIN entrance canopy shifted MORE TO THE LEFT (West-side of Admin Building)
+          var gable = new THREE.Mesh(new THREE.ConeGeometry(5.2, 3.8, 4), roofMat);
+          gable.position.set(-14, 5.5, 13.5);
+          gable.rotation.y = Math.PI / 4;
+          gable.scale.set(1.2, 0.8, 0.9);
+          g.add(gable);
+
+          var aSign = new THREE.Mesh(
+            new THREE.BoxGeometry(6.0, 1.6, 0.25),
+            new THREE.MeshStandardMaterial({ map: texAdminSign })
+          );
+          aSign.position.set(-14, 4.2, 17.6);
+          g.add(aSign);
+
+          scene.add(g);
+        }
+        buildAdminBuilding();
+
+        // --- 11. PATH TO THE ADMIN BUILDING (Alpana Floral Walkway — matched length 60) ---
+        var alpanaRoad = box(60, 0.16, 6.2, new THREE.MeshStandardMaterial({ map: texAlpana, roughness: 0.85 }), -4, 0.09, -32);
+        alpanaRoad.castShadow = false;
+        scene.add(alpanaRoad);
+
+        var curbBlack = new THREE.MeshStandardMaterial({ color: 0x1f2937, roughness: 0.8 });
+        var curbCoral = new THREE.MeshStandardMaterial({ color: 0xe17078, roughness: 0.75 });
+        for (var cx = -33; cx <= 25; cx += 1.8) {
+          var cMat = (Math.floor((cx + 50) / 1.8) % 2 === 0) ? curbBlack : curbCoral;
+          scene.add(box(1.6, 0.3, 0.4, cMat, cx, 0.18, -35.2));
+          scene.add(box(1.6, 0.3, 0.4, cMat, cx, 0.18, -28.8));
+        }
+
+        // Matching Alpana Floral Walkway on the OTHER (South/Fence) side connecting Second Gate to Main Gate
+        var southAlpanaRoad = box(60, 0.16, 5.4, new THREE.MeshStandardMaterial({ map: texAlpana, roughness: 0.85 }), -4, 0.09, 3.2);
+        southAlpanaRoad.castShadow = false;
+        scene.add(southAlpanaRoad);
+
+        for (var scx = -33; scx <= 25; scx += 1.8) {
+          var scMat = (Math.floor((scx + 50) / 1.8) % 2 === 0) ? curbBlack : curbCoral;
+          scene.add(box(1.6, 0.3, 0.4, scMat, scx, 0.18, 0.4));
+          scene.add(box(1.6, 0.3, 0.4, scMat, scx, 0.18, 6.0));
+        }
+
+        // --- 12. OPEN FIELD (Between Second Gate and Open Place — textured grass turf, zero overlap) ---
+        var openField = box(34, 0.12, 28, new THREE.MeshStandardMaterial({ map: texGrass, roughness: 0.92 }), -16, 0.055, -13);
+        openField.castShadow = false;
+        scene.add(openField);
+
+        // --- 12B. TWO SEPARATE ATM BOOTHS NEAR MAIN GATE (PUBALI BANK & TRUST BANK) ---
+        function buildATMBooth(x, z, title, fasciaColor, accentColor) {
+          var g = new THREE.Group();
+          g.position.set(x, 0, z);
+
+          var roomWallMat = new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.7 });
+          var glassMat = new THREE.MeshStandardMaterial({
+            color: 0xbae6fd,
+            transparent: true,
+            opacity: 0.38,
+            roughness: 0.12,
+            metalness: 0.2
+          });
+          var fasciaMat = new THREE.MeshStandardMaterial({ color: fasciaColor, roughness: 0.45 });
+
+          // Floor base
+          g.add(box(5.0, 0.24, 4.2, new THREE.MeshStandardMaterial({ color: 0xcbd5e1, roughness: 0.8 }), 0, 0.12, 0));
+
+          // Separate enclosed room: back, left, right walls + roof
+          g.add(box(4.6, 3.2, 0.24, roomWallMat, 0, 1.72, -1.78));
+          g.add(box(0.24, 3.2, 3.8, roomWallMat, -2.18, 1.72, 0));
+          g.add(box(0.24, 3.2, 3.8, roomWallMat, 2.18, 1.72, 0));
+          g.add(box(4.9, 0.28, 4.2, roomWallMat, 0, 3.36, 0));
+
+          // Colored bank fascia band & glowing signboard facing the road (+Z)
+          g.add(box(5.0, 0.82, 4.3, fasciaMat, 0, 3.82, 0.05));
+          var bankSignTex = makeSignTexture(
+            "#" + fasciaColor.toString(16).padStart(6, "0"),
+            accentColor,
+            title,
+            "24/7 ATM BOOTH"
+          );
+          var signMesh = new THREE.Mesh(
+            new THREE.BoxGeometry(4.6, 0.78, 0.18),
+            new THREE.MeshStandardMaterial({ map: bankSignTex, roughness: 0.35 })
+          );
+          signMesh.position.set(0, 3.82, 2.24);
+          g.add(signMesh);
+
+          // Transparent front glass wall & door frame
+          g.add(box(4.12, 3.0, 0.12, glassMat, 0, 1.66, 1.84));
+          g.add(box(0.12, 3.0, 0.18, roomWallMat, -0.8, 1.66, 1.86));
+          g.add(box(0.12, 3.0, 0.18, roomWallMat, 0.8, 1.66, 1.86));
+
+          // ATM Machine inside the booth (clearly visible through the glass!)
+          var atmBodyMat = new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.4, metalness: 0.35 });
+          var atmScreenMat = new THREE.MeshBasicMaterial({ color: 0x38bdf8 });
+          g.add(box(1.1, 1.9, 0.9, atmBodyMat, 0, 1.19, -1.1));
+          g.add(box(0.75, 0.52, 0.08, atmScreenMat, 0, 1.62, -0.62));
+          g.add(box(0.78, 0.16, 0.28, new THREE.MeshStandardMaterial({ color: 0x94a3b8 }), 0, 1.15, -0.58));
+
+          scene.add(g);
+        }
+
+        // Booth 1: PUBALI BANK (Green) & Booth 2: TRUST BANK (Dark Green / Gold) — flush with road/boundary line
+        buildATMBooth(41.8, 8.6, "PUBALI BANK", 0x047857, "#fef08a");
+        buildATMBooth(48.4, 8.6, "TRUST BANK", 0x14532d, "#fde047");
+
+        // --- 12C. BIKE & CYCLE PARKING SHED (in marked rectangle near Main Gate & Academic Building) ---
+        function buildBikeCycleShed() {
+          var g = new THREE.Group();
+          g.position.set(60, 0, 5.2);
+
+          var slabMat = new THREE.MeshStandardMaterial({ color: 0xcbd5e1, roughness: 0.85 });
+          var postMat = new THREE.MeshStandardMaterial({ color: 0x475569, metalness: 0.4, roughness: 0.5 });
+          var roofMat = new THREE.MeshStandardMaterial({ map: texCorrugatedRoof, roughness: 0.48, metalness: 0.22 });
+
+          // Concrete floor pad
+          g.add(box(16.5, 0.18, 5.0, slabMat, 0, 0.09, 0));
+
+          // Steel support posts
+          [-7.6, 0, 7.6].forEach(function (px) {
+            [-2.1, 2.1].forEach(function (pz) {
+              g.add(box(0.24, 3.2, 0.24, postMat, px, 1.7, pz));
+            });
+          });
+
+          // Sloped corrugated shed roof
+          var roof = new THREE.Mesh(new THREE.BoxGeometry(17.4, 0.26, 5.8), roofMat);
+          roof.position.set(0, 3.35, 0);
+          roof.rotation.x = 0.08;
+          roof.castShadow = true;
+          g.add(roof);
+
+          // Parked motorcycles & bicycles under the shed
+          var wheelMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.8 });
+          var bikeColors = [0xdc2626, 0x0284c7, 0x16a34a, 0x111827, 0xeab308, 0x64748b, 0x2563eb];
+          for (var i = 0; i < 7; i++) {
+            var bx = -6.0 + i * 2.0;
+            var bk = new THREE.Group();
+            bk.position.set(bx, 0.18, 0);
+            var frameMat = new THREE.MeshStandardMaterial({ color: bikeColors[i], roughness: 0.4, metalness: 0.3 });
+            // Two wheels
+            var w1 = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.32, 0.12, 10), wheelMat);
+            w1.rotation.z = Math.PI / 2; w1.position.set(0, 0.32, -0.58); bk.add(w1);
+            var w2 = w1.clone(); w2.position.z = 0.58; bk.add(w2);
+            // Body / frame & seat
+            bk.add(box(0.26, 0.42, 1.15, frameMat, 0, 0.62, 0));
+            bk.add(box(0.62, 0.08, 0.08, postMat, 0, 0.92, -0.45));
+            g.add(bk);
+          }
+
+          scene.add(g);
+        }
+        buildBikeCycleShed();
+
+        // --- 13. MEDICAL CENTER (West of Second Gate, facing Main Road) ---
+        function buildMedicalCenter() {
+          var g = new THREE.Group();
+          g.position.set(-54, 0, -2);
+
+          var peachMat = new THREE.MeshStandardMaterial({ color: 0xedd1b8, roughness: 0.82 });
+          var roofMat = new THREE.MeshStandardMaterial({ color: 0x374151, roughness: 0.65 });
+
+          g.add(box(14, 4.0, 9.5, peachMat, -3, 2.0, 0));
+          var sign = new THREE.Mesh(
+            new THREE.BoxGeometry(9.0, 1.3, 0.25),
+            new THREE.MeshStandardMaterial({ map: texMedicalSign })
+          );
+          sign.position.set(-3, 3.6, 4.9);
+          g.add(sign);
+
+          // Covered ambulance carport on east side next to Second Gate
+          g.add(box(9.5, 0.28, 8.0, roofMat, 8.5, 3.7, 0));
+          var postMat = new THREE.MeshStandardMaterial({ color: 0xe8798a });
+          g.add(box(0.24, 3.7, 0.24, postMat, 4.5, 1.85, -3.5));
+          g.add(box(0.24, 3.7, 0.24, postMat, 12.5, 1.85, -3.5));
+          g.add(box(0.24, 3.7, 0.24, postMat, 4.5, 1.85, 3.5));
+          g.add(box(0.24, 3.7, 0.24, postMat, 12.5, 1.85, 3.5));
+
+          // Two ambulance / microbus vans (dark & silver, from medical center 2.jpg)
+          g.add(box(2.2, 2.0, 4.8, new THREE.MeshStandardMaterial({ color: 0x1f2937, roughness: 0.4 }), 6.8, 1.1, 0));
+          g.add(box(2.2, 2.0, 4.8, new THREE.MeshStandardMaterial({ color: 0xcbd5e1, roughness: 0.4 }), 10.6, 1.1, 0));
+
+          // Black-and-coral striped curb in front of Medical Center
+          for (var mcx = -10; mcx <= 12; mcx += 1.6) {
+            var mcMat = (Math.floor((mcx + 20) / 1.6) % 2 === 0) ? curbBlack : curbCoral;
+            g.add(box(1.4, 0.28, 0.36, mcMat, mcx, 0.14, 6.2));
+          }
+
+          // Garden Umbrella Gazebo with green tiled base (from medical center 2.jpg)
+          var gBase = new THREE.Mesh(new THREE.CylinderGeometry(1.4, 1.5, 0.9, 12), new THREE.MeshStandardMaterial({ color: 0x15803d, roughness: 0.5 }));
+          gBase.position.set(-13, 0.45, 3);
+          g.add(gBase);
+          var gPole = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.12, 3.2, 8), new THREE.MeshStandardMaterial({ color: 0xe5e7eb }));
+          gPole.position.set(-13, 1.6, 3);
+          g.add(gPole);
+          var umb = new THREE.Mesh(
+            new THREE.ConeGeometry(2.8, 1.2, 8),
+            new THREE.MeshStandardMaterial({ color: 0xb91c1c, roughness: 0.7 })
+          );
+          umb.position.set(-13, 3.4, 3);
+          g.add(umb);
+
+          scene.add(g);
+        }
+        buildMedicalCenter();
+
+        // --- 13B. COVERED CAMPUS SHED (behind/north of Medical Center, in the large red box) ---
+        function buildMedicalShed() {
+          var g = new THREE.Group();
+          g.position.set(-56, 0, -24);
+
+          var slabMat = new THREE.MeshStandardMaterial({ color: 0xcbd5e1, roughness: 0.85 });
+          var postMat = new THREE.MeshStandardMaterial({ color: 0x475569, metalness: 0.4, roughness: 0.5 });
+          var roofMat = new THREE.MeshStandardMaterial({ map: texCorrugatedRoof, roughness: 0.48, metalness: 0.22 });
+
+          // Concrete floor slab
+          g.add(box(22, 0.24, 18, slabMat, 0, 0.12, 0));
+
+          // Support columns around perimeter
+          [-9.5, 0, 9.5].forEach(function (px) {
+            [-7.5, 7.5].forEach(function (pz) {
+              g.add(box(0.42, 4.4, 0.42, postMat, px, 2.32, pz));
+            });
+          });
+
+          // Sloped pitched corrugated shed roof
+          var roofL = new THREE.Mesh(new THREE.BoxGeometry(23.6, 0.35, 10.4), roofMat);
+          roofL.position.set(0, 4.95, -4.4);
+          roofL.rotation.x = -0.14;
+          roofL.castShadow = true;
+          g.add(roofL);
+
+          var roofR = new THREE.Mesh(new THREE.BoxGeometry(23.6, 0.35, 10.4), roofMat);
+          roofR.position.set(0, 4.95, 4.4);
+          roofR.rotation.x = 0.14;
+          roofR.castShadow = true;
+          g.add(roofR);
+
+          scene.add(g);
+        }
+        buildMedicalShed();
+
+        // --- 14. SOUTH CAMPUS (Across Main Road, matching Full map update.jpg) ---
+
+        // A. Abbas Uddin Hall (Boys) — Moved further West (matching red arrow)
+        function buildAbbasUddinHall() {
+          var g = new THREE.Group();
+          g.position.set(-134, 0, 42);
+
+          var peachMat = new THREE.MeshStandardMaterial({ color: 0xe8b58a, roughness: 0.82 });
+          var whiteMat = new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.78 });
+          var winMat = new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.35 });
+
+          g.add(box(32, 17.5, 15, peachMat, 0, 8.75, 0));
+          for (var f = 0; f < 5; f++) {
+            g.add(box(32.3, 0.95, 15.3, whiteMat, 0, 1.4 + f * 3.45, 0));
+            for (var wx = -12; wx <= 12; wx += 4.8) {
+              if (wx === 0 && f === 0) continue;
+              g.add(box(2.2, 1.65, 15.4, winMat, wx, 2.7 + f * 3.45, 0));
+            }
+          }
+          // North-facing entrance porch (toward Main Road)
+          g.add(box(6.4, 0.45, 4.0, whiteMat, 0, 4.0, -9.0));
+          g.add(box(0.45, 4.0, 0.45, whiteMat, -2.7, 2.0, -10.6));
+          g.add(box(0.45, 4.0, 0.45, whiteMat, 2.7, 2.0, -10.6));
+          var aSign = new THREE.Mesh(
+            new THREE.BoxGeometry(7.2, 1.4, 0.3),
+            new THREE.MeshStandardMaterial({ map: texAbbasSign })
+          );
+          aSign.position.set(0, 4.8, -10.8);
+          aSign.rotation.y = Math.PI;
+          g.add(aSign);
+
+          scene.add(g);
+        }
+        buildAbbasUddinHall();
+
+        // A2. New Building in the marked space between Dirt Road & Abbas Uddin Hall
+        function buildSouthWestBuilding() {
+          var g = new THREE.Group();
+          g.position.set(-68, 0, 42);
+
+          var wallMat = new THREE.MeshStandardMaterial({ color: 0x94a3b8, roughness: 0.78 });
+          var trimMat = new THREE.MeshStandardMaterial({ color: 0xf1f5f9, roughness: 0.65 });
+          var roofMat = new THREE.MeshStandardMaterial({ color: 0x0f766e, roughness: 0.55 });
+          var winMat = new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.35 });
+
+          // 3-story building body
+          g.add(box(26, 11.2, 16, wallMat, 0, 5.6, 0));
+          g.add(box(26.8, 0.7, 16.8, roofMat, 0, 11.55, 0));
+
+          // Windows & horizontal floor bands
+          for (var f = 0; f < 3; f++) {
+            g.add(box(26.3, 0.35, 16.3, trimMat, 0, 0.4 + f * 3.7, 0));
+            for (var wx = -9.5; wx <= 9.5; wx += 4.75) {
+              if (f === 0 && Math.abs(wx) < 2) continue; // entrance bay
+              g.add(box(2.2, 1.8, 16.35, winMat, wx, 2.0 + f * 3.7, 0));
+            }
+          }
+
+          // North-facing entrance porch (toward Main Road)
+          g.add(box(5.8, 0.4, 3.0, trimMat, 0, 3.5, -9.2));
+          g.add(box(0.4, 3.5, 0.4, trimMat, -2.4, 1.75, -10.4));
+          g.add(box(0.4, 3.5, 0.4, trimMat, 2.4, 1.75, -10.4));
+
+          scene.add(g);
+        }
+        buildSouthWestBuilding();
+
+        // B. Mechatronics Club (Single Floor, East of Side Road, with Open Space in front)
+        function buildMechatronicsClub() {
+          var g = new THREE.Group();
+          g.position.set(-22, 0, 46);
+
+          var wallMat = new THREE.MeshStandardMaterial({ color: 0x64748b, roughness: 0.85 });
+          var roofMat = new THREE.MeshStandardMaterial({ color: 0xa64b3b, roughness: 0.7 });
+
+          g.add(box(26, 4.2, 11, wallMat, 0, 2.1, 0));
+          g.add(box(27.2, 0.6, 12.2, roofMat, 0, 4.5, 0));
+
+          var mSign = new THREE.Mesh(
+            new THREE.BoxGeometry(8.5, 1.4, 0.25),
+            new THREE.MeshStandardMaterial({ map: texMechSign })
+          );
+          mSign.position.set(0, 3.6, -5.7);
+          mSign.rotation.y = Math.PI;
+          g.add(mSign);
+
+          scene.add(g);
+        }
+        buildMechatronicsClub();
+
+        // C. CAFE & Research Center (Center-South, across Main Road from Open Place)
+        function buildCafeAndResearch() {
+          var g = new THREE.Group();
+          g.position.set(16, 0, 36);
+
+          var greyMat = new THREE.MeshStandardMaterial({ color: 0x6b7280, roughness: 0.85 });
+          var peachMat = new THREE.MeshStandardMaterial({ color: 0xe5b899, roughness: 0.82 });
+          var trimMat = new THREE.MeshStandardMaterial({ color: 0xd96b78, roughness: 0.7 });
+
+          // CAFE (Left / West section)
+          g.add(box(24, 4.2, 10, greyMat, -12, 2.1, 0));
+          g.add(box(25, 0.45, 11.2, trimMat, -12, 4.4, -0.3));
+          var cSign = new THREE.Mesh(
+            new THREE.BoxGeometry(7.2, 1.3, 0.25),
+            new THREE.MeshStandardMaterial({ map: texCafeSign })
+          );
+          cSign.position.set(-12, 3.5, -5.2);
+          cSign.rotation.y = Math.PI;
+          g.add(cSign);
+
+          // Research Center (Right / East section, right beside Cafe)
+          g.add(box(22, 4.5, 10, peachMat, 12, 2.25, 0));
+          g.add(box(23, 0.45, 11.2, new THREE.MeshStandardMaterial({ color: 0x1e293b }), 12, 4.7, -0.3));
+          var rSign = new THREE.Mesh(
+            new THREE.BoxGeometry(7.6, 1.3, 0.25),
+            new THREE.MeshStandardMaterial({ map: texResearchSign })
+          );
+          rSign.position.set(12, 3.7, -5.2);
+          rSign.rotation.y = Math.PI;
+          g.add(rSign);
+
+          scene.add(g);
+        }
+        buildCafeAndResearch();
+
+        // C2. Expanded Research Side Area: Car Parking Zone, Covered Shed, Parked Cars & Big Tree
+        function buildResearchParkingArea() {
+          var g = new THREE.Group();
+
+          // Paved concrete parking apron (x: 42..86, z: 26..58)
+          var lot = box(42, 0.12, 30, new THREE.MeshStandardMaterial({ color: 0x94a3b8, roughness: 0.9 }), 64, 0.06, 42);
+          lot.castShadow = false;
+          g.add(lot);
+
+          // White parking bay lines
+          var lineMat = new THREE.MeshBasicMaterial({ color: 0xf8fafc });
+          for (var lx = 48; lx <= 80; lx += 6.4) {
+            var line = box(0.22, 0.14, 7.5, lineMat, lx, 0.07, 48.5);
+            line.castShadow = false;
+            g.add(line);
+          }
+
+          // Covered Parking Shed over the parking bays
+          var postMat = new THREE.MeshStandardMaterial({ color: 0x475569, metalness: 0.4, roughness: 0.5 });
+          var shedRoofMat = new THREE.MeshStandardMaterial({ map: texCorrugatedRoof, roughness: 0.48, metalness: 0.22 });
+          [48, 64, 80].forEach(function (px) {
+            [45, 53].forEach(function (pz) {
+              g.add(box(0.38, 3.8, 0.38, postMat, px, 1.9, pz));
+            });
+          });
+          var shedRoof = new THREE.Mesh(new THREE.BoxGeometry(34.5, 0.34, 10.2), shedRoofMat);
+          shedRoof.position.set(64, 4.05, 49);
+          shedRoof.rotation.x = 0.08;
+          shedRoof.castShadow = true;
+          g.add(shedRoof);
+
+          // Static parked cars under the shed
+          var pCarColors = [0xf8fafc, 0x0ea5e9, 0x334155, 0xe11d48];
+          [51.2, 57.6, 64.0, 76.8].forEach(function (cx, idx) {
+            var car = new THREE.Group();
+            car.position.set(cx, 0.12, 49);
+            var bMat = new THREE.MeshStandardMaterial({ color: pCarColors[idx], roughness: 0.4, metalness: 0.35 });
+            car.add(box(2.0, 0.75, 4.2, bMat, 0, 0.65, 0));
+            car.add(box(1.75, 0.62, 2.2, bMat, 0, 1.3, -0.15));
+            g.add(car);
+          });
+
+          // Big lush tree near the Research Center / parking zone
+          createTree(49, 32, 1.95, 0x166534);
+
+          scene.add(g);
+        }
+        buildResearchParkingArea();
+
+        // D. Taramon Bibi Hall (Girls) — Moved further East (matching red arrow)
+        function buildTaramonBibiHall() {
+          var g = new THREE.Group();
+          g.position.set(132, 0, 40);
+
+          var creamMat = new THREE.MeshStandardMaterial({ color: 0xe6dcc8, roughness: 0.82 });
+          var stripeMat = new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.78 });
+          var winMat = new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.35 });
+
+          g.add(box(34, 17, 15, creamMat, 0, 8.5, 0));
+          for (var f = 0; f < 5; f++) {
+            g.add(box(34.3, 0.85, 15.3, stripeMat, 0, 1.2 + f * 3.4, 0));
+            for (var wx = -12; wx <= 12; wx += 4.8) {
+              g.add(box(2.2, 1.6, 15.4, winMat, wx, 2.5 + f * 3.4, 0));
+            }
+          }
+          var tSign = new THREE.Mesh(
+            new THREE.BoxGeometry(7.6, 1.4, 0.3),
+            new THREE.MeshStandardMaterial({ map: texTaramonSign })
+          );
+          tSign.position.set(0, 4.8, -7.8);
+          tSign.rotation.y = Math.PI;
+          g.add(tSign);
+
+          createTree(-20, -10, 1.0, 0x2d6a4f);
+          createTree(20, -10, 0.9, 0x2d6a4f);
+          scene.add(g);
+        }
+        buildTaramonBibiHall();
+
+        // E. Random Residential Houses behind Research Center, CAFE, Club & Random Building
+        function buildRandomNeighborhoodHouses() {
+          var houses = [
+            { x: -74, z: 78, w: 12, d: 9, h: 6.2, c: 0xf1e7d0, r: 0x64748b },
+            { x: -56, z: 82, w: 10, d: 8, h: 4.0, c: 0xe2b8a8, r: 0x0f766e },
+            { x: -72, z: 100, w: 14, d: 10, h: 6.8, c: 0xdbeafe, r: 0x475569 },
+            { x: -52, z: 106, w: 11, d: 9, h: 4.2, c: 0xfef3c7, r: 0x991b1b },
+            { x: -28, z: 78, w: 13, d: 10, h: 6.5, c: 0xe5e7eb, r: 0x334155 },
+            { x: -8,  z: 80, w: 12, d: 9, h: 4.1, c: 0xfce7f3, r: 0x15803d },
+            { x: 14,  z: 78, w: 14, d: 10, h: 7.0, c: 0xd1fae5, r: 0x475569 },
+            { x: 34,  z: 82, w: 11, d: 9, h: 4.0, c: 0xfde68a, r: 0x7c2d12 },
+            { x: -26, z: 104, w: 12, d: 9, h: 4.3, c: 0xe0e7ff, r: 0x9a3412 },
+            { x: -2,  z: 106, w: 15, d: 11, h: 6.8, c: 0xf3e8ff, r: 0x374151 },
+            { x: 22,  z: 104, w: 12, d: 9, h: 4.2, c: 0xf1f5f9, r: 0x0f766e },
+            { x: 40,  z: 108, w: 11, d: 9, h: 6.0, c: 0xfed7aa, r: 0x475569 },
+            // Houses behind Taramon Bibi Hall & East Dirt Road (large red box)
+            { x: 68,  z: 80,  w: 13, d: 10, h: 6.4, c: 0xfef3c7, r: 0x0f766e },
+            { x: 88,  z: 82,  w: 12, d: 9,  h: 4.2, c: 0xe2b8a8, r: 0x7c2d12 },
+            { x: 112, z: 78,  w: 14, d: 10, h: 6.8, c: 0xdbeafe, r: 0x334155 },
+            { x: 134, z: 82,  w: 12, d: 9,  h: 4.1, c: 0xfce7f3, r: 0x15803d },
+            { x: 154, z: 80,  w: 13, d: 10, h: 6.2, c: 0xe5e7eb, r: 0x475569 },
+            { x: 74,  z: 104, w: 14, d: 10, h: 4.3, c: 0xd1fae5, r: 0x991b1b },
+            { x: 98,  z: 106, w: 12, d: 9,  h: 6.6, c: 0xfde68a, r: 0x374151 },
+            { x: 122, z: 104, w: 15, d: 10, h: 4.2, c: 0xe0e7ff, r: 0x0f766e },
+            { x: 146, z: 108, w: 12, d: 9,  h: 6.4, c: 0xf3e8ff, r: 0x9a3412 }
+          ];
+          var hWinMat = new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.4 });
+          houses.forEach(function (hs) {
+            var hg = new THREE.Group();
+            hg.position.set(hs.x, 0, hs.z);
+            hg.add(box(hs.w, hs.h, hs.d, new THREE.MeshStandardMaterial({ color: hs.c, roughness: 0.85 }), 0, hs.h / 2, 0));
+            hg.add(box(hs.w + 0.6, 0.45, hs.d + 0.6, new THREE.MeshStandardMaterial({ color: hs.r, roughness: 0.65 }), 0, hs.h + 0.22, 0));
+            // Simple front windows
+            hg.add(box(1.8, 1.3, 0.2, hWinMat, -hs.w * 0.26, hs.h * 0.55, -hs.d / 2 - 0.05));
+            hg.add(box(1.8, 1.3, 0.2, hWinMat, hs.w * 0.26, hs.h * 0.55, -hs.d / 2 - 0.05));
+            scene.add(hg);
+          });
+          // Small neighborhood trees interspersed between houses
+          [[-64, 92], [-42, 96], [-18, 92], [6, 94], [28, 92], [4, 120], [-40, 120], [82, 94], [108, 94], [134, 96], [156, 98]].forEach(function (tp) {
+            createTree(tp[0], tp[1], 0.9, 0x2d6a4f);
+          });
+        }
+        buildRandomNeighborhoodHouses();
+
+        // --- 15. REAR POND, PALM TREES, WATER TOWER (from roof academic building.jpg) & LANDSCAPING ---
+        var pond = new THREE.Mesh(
+          new THREE.BoxGeometry(34, 0.25, 22),
+          new THREE.MeshStandardMaterial({ color: 0x0e7490, roughness: 0.18, metalness: 0.5 })
+        );
+        pond.position.set(56, 0.04, -64);
+        pond.receiveShadow = true;
+        scene.add(pond);
+
+        // Palm trees lining the pond bank
+        function createPalmTree(x, z, height) {
+          var g = new THREE.Group();
+          g.position.set(x, 0, z);
+          var h = height || 9;
+          var trunk = new THREE.Mesh(
+            new THREE.CylinderGeometry(0.18, 0.34, h, 8),
+            new THREE.MeshStandardMaterial({ color: 0x7c6248, roughness: 0.9 })
+          );
+          trunk.position.y = h / 2;
+          trunk.castShadow = true;
+          g.add(trunk);
+
+          var frondMat = new THREE.MeshStandardMaterial({ color: 0x2f7d32, roughness: 0.75, side: THREE.DoubleSide });
+          for (var i = 0; i < 7; i++) {
+            var angle = (i / 7) * Math.PI * 2;
+            var frond = new THREE.Mesh(new THREE.BoxGeometry(0.45, 0.1, 3.6), frondMat);
+            frond.position.set(Math.cos(angle) * 1.4, h - 0.1, Math.sin(angle) * 1.4);
+            frond.rotation.y = -angle;
+            frond.rotation.z = -0.38;
+            frond.castShadow = true;
+            g.add(frond);
+          }
+          scene.add(g);
+        }
+        [[42, -52, 9.5], [48, -52, 10.5], [56, -52, 9.8], [64, -52, 10.2], [72, -56, 9.2]].forEach(function (p) {
+          createPalmTree(p[0], p[1], p[2]);
+        });
+
+        // Distant Overhead Water Tower (visible in roof academic building.jpg)
+        var wtMat = new THREE.MeshStandardMaterial({ color: 0x374151, roughness: 0.7 });
+        var wt = new THREE.Group();
+        wt.position.set(82, 0, -70);
+        var wtTank = new THREE.Mesh(new THREE.CylinderGeometry(4.6, 4.2, 5.5, 16), wtMat);
+        wtTank.position.y = 22;
+        wt.add(wtTank);
+        for (var la = 0; la < 6; la++) {
+          var ang = (la / 6) * Math.PI * 2;
+          wt.add(box(0.7, 20, 0.7, wtMat, Math.cos(ang) * 3.0, 10, Math.sin(ang) * 3.0));
+        }
+        scene.add(wt);
+
+        var bgTrees = [
+          [-16, -52], [-26, -52], // Admin inner courtyard trees
+          [-72, -16], [-78, -32], [-54, -48],
+          [76, -18], [76, 4],
+          [-6, 30], [42, 30], [-60, 28], [-92, 36], [90, 38]
+        ];
+        for (var bt = 0; bt < bgTrees.length; bt++) {
+          createTree(bgTrees[bt][0], bgTrees[bt][1], 1.15, 0x2d6a4f);
+        }
+
+        // --- 16. FLOATING 3D-PROJECTED LABELS (Matches Full map update.jpg) ---
+        var labelsData = [
+          { text: "Academic Building", pos: new THREE.Vector3(52, 27, -20) },
+          { text: "Admin Building", pos: new THREE.Vector3(-16, 9, -52) },
+          { text: "Shaheed Minar", pos: new THREE.Vector3(20, 8.5, -64) },
+          { text: "Open Place", pos: new THREE.Vector3(18, 4.5, -14) },
+          { text: "Path to Admin", pos: new THREE.Vector3(-12, 3.5, -32) },
+          { text: "Open Field", pos: new THREE.Vector3(-15, 3.5, -10) },
+          { text: "Main Gate", pos: new THREE.Vector3(30, 8, 8.2) },
+          { text: "Pubali & Trust ATM", pos: new THREE.Vector3(45.1, 6.2, 8.6) },
+          { text: "Bike & Cycle Shed", pos: new THREE.Vector3(60, 5.4, 5.2) },
+          { text: "Second Gate", pos: new THREE.Vector3(-38, 7, 8.2) },
+          { text: "Medical Center", pos: new THREE.Vector3(-54, 7, -2) },
+          { text: "Abbas Uddin Hall", pos: new THREE.Vector3(-134, 21, 42) },
+          { text: "Random Building", pos: new THREE.Vector3(-68, 14.5, 42) },
+          { text: "Dirt Road", pos: new THREE.Vector3(-44, 3.5, 52) },
+          { text: "Dirt Road", pos: new THREE.Vector3(96, 3.5, 48) },
+          { text: "Parking Shed", pos: new THREE.Vector3(64, 6.8, 49) },
+          { text: "Mechatronics Club", pos: new THREE.Vector3(-22, 7.5, 46) },
+          { text: "CAFE", pos: new THREE.Vector3(4, 7.5, 36) },
+          { text: "Research Center", pos: new THREE.Vector3(28, 7.5, 36) },
+          { text: "Taramon Bibi Hall", pos: new THREE.Vector3(132, 21, 40) }
+        ];
+
+        var labelEls = [];
+        for (var i = 0; i < labelsData.length; i++) {
+          var el = document.createElement("div");
+          el.className = "label-pin";
+          el.textContent = labelsData[i].text;
+          labelsLayer.appendChild(el);
+          labelEls.push(el);
+        }
+
+        function updateLabels() {
+          var w = window.innerWidth;
+          var h = window.innerHeight;
+          for (var i = 0; i < labelsData.length; i++) {
+            var v = labelsData[i].pos.clone().project(camera);
+            if (v.z > 1) {
+              labelEls[i].style.opacity = "0";
+              continue;
+            }
+            var x = (v.x * 0.5 + 0.5) * w;
+            var y = (-v.y * 0.5 + 0.5) * h;
+            labelEls[i].style.opacity = "1";
+            labelEls[i].style.left = x + "px";
+            labelEls[i].style.top = y + "px";
+          }
+        }
+
+        // --- 17. CAMERA PRESETS ---
+        var presets = {
+          front:   { pos: new THREE.Vector3(22, 24, 72),    target: new THREE.Vector3(22, 6, -16) },
+          aerial:  { pos: new THREE.Vector3(88, 62, 92),    target: new THREE.Vector3(6, 2, -6) },
+          top:     { pos: new THREE.Vector3(0, 185, 0.1),   target: new THREE.Vector3(0, 0, 0) },
+          admin:   { pos: new THREE.Vector3(18, 12, -26),   target: new THREE.Vector3(-16, 3, -46) },
+          stairs:     { pos: new THREE.Vector3(16, 7.5, -20.5),  target: new THREE.Vector3(40, 4.5, -20.5) },
+          atrium:     { pos: new THREE.Vector3(52, 24, -14),   target: new THREE.Vector3(52, 2, -22) },
+          classrooms: { pos: new THREE.Vector3(48, 13, -10),   target: new THREE.Vector3(58, 9, -20) },
+          shaheed:    { pos: new THREE.Vector3(20, 7, -44),    target: new THREE.Vector3(20, 3.5, -64) },
+          medical: { pos: new THREE.Vector3(-46, 12, 28),   target: new THREE.Vector3(-50, 2.5, -2) },
+          cafe:    { pos: new THREE.Vector3(16, 14, 2),     target: new THREE.Vector3(16, 2.5, 36) },
+          abbas:   { pos: new THREE.Vector3(-124, 20, 8),   target: new THREE.Vector3(-134, 8, 42) },
+          taramon: { pos: new THREE.Vector3(124, 20, 6),    target: new THREE.Vector3(132, 8, 40) },
+          reset:   { pos: new THREE.Vector3(88, 62, 92),    target: new THREE.Vector3(6, 2, -6) }
+        };
+
+        var activeTransition = null;
+        var camButtons = document.querySelectorAll(".cam-btn");
+        for (var b = 0; b < camButtons.length; b++) {
+          camButtons[b].addEventListener("click", function () {
+            var key = this.getAttribute("data-cam");
+            if (!presets[key]) return;
+            for (var k = 0; k < camButtons.length; k++) camButtons[k].classList.remove("active");
+            this.classList.add("active");
+            activeTransition = {
+              pos: presets[key].pos.clone(),
+              target: presets[key].target.clone()
+            };
+          });
+        }
+
+        // Stop auto-lerp when user drags manually
+        controls.addEventListener("start", function () {
+          activeTransition = null;
+        });
+
+        // --- 18. TOP BAR TOGGLES (Time Setting, Season Setting, Auto-Rotate, Labels) ---
+        var timeModes = [
+          { key: "morning", label: "🌅 Morning", sky: 0x9ec5e8, fog: 0xfde2c4, sunColor: 0xffd9a8, sunInt: 1.15, sunPos: [110, 38, 45], hemi: 0.55, ground: 0x4d7c0f, cloud: 0xfff0dc, lampInt: 0.4 },
+          { key: "day",     label: "☀️ Day",     sky: 0x7db8e8, fog: 0x9ecae8, sunColor: 0xfff4d4, sunInt: 1.45, sunPos: [85, 110, 68], hemi: 0.58, ground: 0x3b6318, cloud: 0xffffff, lampInt: 0.0 },
+          { key: "sunset",  label: "🌇 Golden Hour", sky: 0xea8a2f, fog: 0xf59e0b, sunColor: 0xffc971, sunInt: 1.45, sunPos: [-100, 30, 42], hemi: 0.48, ground: 0x7c2d12, cloud: 0xffddb3, lampInt: 1.2 },
+          { key: "night",   label: "🌙 Night",   sky: 0x0b1528, fog: 0x0f1d36, sunColor: 0x8fb5e8, sunInt: 0.42, sunPos: [-50, 95, -40], hemi: 0.25, ground: 0x0f172a, cloud: 0x334155, lampInt: 3.2 }
+        ];
+        var seasonModes = [
+          { key: "summer",  label: "🌿 Summer",  fogDensity: 0.0017, skyTint: 0xffffff, rain: false, groundTint: 0xffffff, exp: 0.95 },
+          { key: "monsoon", label: "🌧️ Monsoon", fogDensity: 0.0034, skyTint: 0x7c8d9e, rain: true,  groundTint: 0xd9e8d6, exp: 0.86 },
+          { key: "autumn",  label: "🍂 Autumn",  fogDensity: 0.0021, skyTint: 0xfff0d4, rain: false, groundTint: 0xf2dfc0, exp: 0.96 },
+          { key: "winter",  label: "❄️ Winter",  fogDensity: 0.0046, skyTint: 0xe2eef8, rain: false, groundTint: 0xdce6df, exp: 0.98 }
+        ];
+
+        var timeIdx = 1;   // Start at Day
+        var seasonIdx = 0; // Start at Summer
+
+        // Night-time ambient point light cluster along Open Place / Shaheed Minar
+        var nightLampLights = [];
+        [[13, -38], [30, -38], [13, -2], [30, -2], [13, -55], [29, -55]].forEach(function (lp) {
+          var pl = new THREE.PointLight(0xfde68a, 0, 26);
+          pl.position.set(lp[0], 4.4, lp[1]);
+          scene.add(pl);
+          nightLampLights.push(pl);
+        });
+
+        // Live animated Rain Particle System for Monsoon season
+        var rainCount = 1600;
+        var rainGeo = new THREE.BufferGeometry();
+        var rainPos = new Float32Array(rainCount * 3);
+        for (var ri = 0; ri < rainCount; ri++) {
+          rainPos[ri * 3]     = (Math.random() - 0.5) * 320;
+          rainPos[ri * 3 + 1] = Math.random() * 95;
+          rainPos[ri * 3 + 2] = (Math.random() - 0.5) * 260;
+        }
+        rainGeo.setAttribute("position", new THREE.BufferAttribute(rainPos, 3));
+        var rainMat = new THREE.PointsMaterial({ color: 0xcbe8ff, size: 0.65, transparent: true, opacity: 0.62 });
+        var rainPoints = new THREE.Points(rainGeo, rainMat);
+        rainPoints.visible = false;
+        scene.add(rainPoints);
+
+        var btnTime = document.getElementById("btn-time");
+        var btnSeason = document.getElementById("btn-season");
+
+        function applyEnvironment() {
+          var tm = timeModes[timeIdx];
+          var sm = seasonModes[seasonIdx];
+
+          var skyColor = new THREE.Color(tm.sky).multiply(new THREE.Color(sm.skyTint));
+          var fogColor = new THREE.Color(tm.fog).multiply(new THREE.Color(sm.skyTint));
+          scene.background.copy(skyColor);
+          scene.fog.color.copy(fogColor);
+          scene.fog.density = sm.fogDensity;
+
+          sunLight.color.setHex(tm.sunColor);
+          sunLight.intensity = sm.rain ? tm.sunInt * 0.68 : tm.sunInt;
+          sunLight.position.set(tm.sunPos[0], tm.sunPos[1], tm.sunPos[2]);
+          hemiLight.intensity = tm.hemi;
+          hemiLight.groundColor.setHex(tm.ground);
+          renderer.toneMappingExposure = sm.exp;
+
+          var cloudCol = new THREE.Color(tm.cloud).multiply(new THREE.Color(sm.skyTint));
+          cloudMaterials.forEach(function (m) { m.color.copy(cloudCol); });
+          nightLampLights.forEach(function (pl) { pl.intensity = tm.lampInt; });
+
+          ground.material.color.setHex(sm.groundTint);
+          rainPoints.visible = sm.rain;
+
+          btnTime.textContent = tm.label;
+          btnTime.classList.toggle("active", tm.key !== "day");
+          btnSeason.textContent = sm.label;
+          btnSeason.classList.toggle("active", sm.key !== "summer");
+        }
+
+        btnTime.addEventListener("click", function () {
+          timeIdx = (timeIdx + 1) % timeModes.length;
+          applyEnvironment();
+        });
+
+        btnSeason.addEventListener("click", function () {
+          seasonIdx = (seasonIdx + 1) % seasonModes.length;
+          applyEnvironment();
+        });
+
+        var btnRotate = document.getElementById("btn-rotate");
+        btnRotate.addEventListener("click", function () {
+          controls.autoRotate = !controls.autoRotate;
+          controls.autoRotateSpeed = 0.8;
+          btnRotate.classList.toggle("active", controls.autoRotate);
+        });
+
+        var labelsVisible = true;
+        var btnLabels = document.getElementById("btn-labels");
+        btnLabels.addEventListener("click", function () {
+          labelsVisible = !labelsVisible;
+          labelsLayer.classList.toggle("hidden-labels", !labelsVisible);
+          btnLabels.classList.toggle("active", labelsVisible);
+        });
+
+        // --- 19. RESIZE HANDLER ---
+        window.addEventListener("resize", function () {
+          camera.aspect = window.innerWidth / window.innerHeight;
+          camera.updateProjectionMatrix();
+          renderer.setSize(window.innerWidth, window.innerHeight);
+        });
+
+        // --- 19B. MOVING HIGH-TEXTURE VOLUMETRIC CLOUDS ---
+        var movingClouds = [];
+        var cloudMaterials = [];
+
+        function createCloudPuffTexture(tintBottom) {
+          var cvs = document.createElement("canvas");
+          cvs.width = 512;
+          cvs.height = 512;
+          var ctx = cvs.getContext("2d");
+          ctx.clearRect(0, 0, 512, 512);
+
+          // Layered soft radial blobs for airy volumetric cumulus look
+          var blobs = [
+            { x: 256, y: 256, r: 195, a: 0.42 },
+            { x: 185, y: 270, r: 145, a: 0.36 },
+            { x: 335, y: 275, r: 150, a: 0.35 },
+            { x: 250, y: 190, r: 135, a: 0.48 },
+            { x: 210, y: 225, r: 115, a: 0.44 },
+            { x: 305, y: 225, r: 120, a: 0.42 }
+          ];
+          blobs.forEach(function (b) {
+            var grad = ctx.createRadialGradient(b.x, b.y - 18, b.r * 0.08, b.x, b.y, b.r);
+            grad.addColorStop(0, "rgba(255, 255, 255, " + b.a + ")");
+            grad.addColorStop(0.55, "rgba(" + tintBottom + ", " + (b.a * 0.65) + ")");
+            grad.addColorStop(1, "rgba(255, 255, 255, 0)");
+            ctx.fillStyle = grad;
+            ctx.beginPath();
+            ctx.arc(b.x, b.y, b.r, 0, Math.PI * 2);
+            ctx.fill();
+          });
+
+          var tex = new THREE.CanvasTexture(cvs);
+          tex.encoding = THREE.sRGBEncoding;
+          return tex;
+        }
+
+        var cloudTexWhite = createCloudPuffTexture("235, 242, 250");
+        var cloudTexShade = createCloudPuffTexture("198, 214, 232");
+
+        function buildVolumetricClouds() {
+          for (var c = 0; c < 18; c++) {
+            var cloudGroup = new THREE.Group();
+            var cx = -230 + (c * 29) + (Math.random() - 0.5) * 35;
+            var cy = 68 + (c % 4) * 9 + Math.random() * 6;
+            var cz = -190 + (c % 6) * 72 + (Math.random() - 0.5) * 30;
+            cloudGroup.position.set(cx, cy, cz);
+
+            var puffCount = 5 + (c % 4);
+            var baseScale = 18 + Math.random() * 14;
+            for (var p = 0; p < puffCount; p++) {
+              var isShade = p < 2;
+              var spMat = new THREE.SpriteMaterial({
+                map: isShade ? cloudTexShade : cloudTexWhite,
+                transparent: true,
+                opacity: isShade ? 0.68 : 0.88,
+                depthWrite: false
+              });
+              cloudMaterials.push(spMat);
+              var sprite = new THREE.Sprite(spMat);
+              sprite.position.set(
+                (p - puffCount / 2) * (baseScale * 0.42),
+                isShade ? -baseScale * 0.14 : (Math.random() * baseScale * 0.2),
+                (Math.random() - 0.5) * (baseScale * 0.45)
+              );
+              var s = baseScale * (0.85 + Math.random() * 0.45);
+              sprite.scale.set(s * 1.35, s * 0.82, 1);
+              cloudGroup.add(sprite);
+            }
+
+            scene.add(cloudGroup);
+            movingClouds.push({
+              group: cloudGroup,
+              speed: 1.8 + Math.random() * 2.2
+            });
+          }
+        }
+        buildVolumetricClouds();
+
+        // --- 20. ANIMATION LOOP ---
+        var clock = new THREE.Clock();
+        function animate() {
+          requestAnimationFrame(animate);
+          var dt = Math.min(clock.getDelta(), 0.05);
+          var t = clock.getElapsedTime();
+
+          if (activeTransition) {
+            camera.position.lerp(activeTransition.pos, 0.08);
+            controls.target.lerp(activeTransition.target, 0.08);
+            if (camera.position.distanceTo(activeTransition.pos) < 0.25 &&
+                controls.target.distanceTo(activeTransition.target) < 0.25) {
+              activeTransition = null;
+            }
+          }
+
+          // Animate Waving Bangladesh Flag
+          for (var f = 0; f < animatedFlags.length; f++) {
+            var posAttr = animatedFlags[f].geometry.attributes.position;
+            for (var v = 0; v < posAttr.count; v++) {
+              var px = posAttr.getX(v);
+              posAttr.setZ(v, Math.sin(px * 1.4 + t * 4.5) * (px + 2.1) * 0.08);
+            }
+            posAttr.needsUpdate = true;
+          }
+
+          // Animate Road Vehicles (East-West along Main Road)
+          for (var rv = 0; rv < roadVehicles.length; rv++) {
+            var item = roadVehicles[rv];
+            item.mesh.position.x += item.dir * item.speed * dt;
+            if (item.mesh.position.x > 165) item.mesh.position.x = -165;
+            if (item.mesh.position.x < -165) item.mesh.position.x = 165;
+          }
+
+          // Animate Moving Volumetric Clouds (gentle West-to-East drift)
+          for (var mc = 0; mc < movingClouds.length; mc++) {
+            var cl = movingClouds[mc];
+            cl.group.position.x += cl.speed * dt;
+            if (cl.group.position.x > 260) cl.group.position.x = -260;
+          }
+
+          // Animate Rain Particles when Monsoon season is active
+          if (rainPoints.visible) {
+            var rAttr = rainPoints.geometry.attributes.position;
+            for (var r = 0; r < rainCount; r++) {
+              var ry = rAttr.getY(r) - 62 * dt;
+              if (ry < 0) ry = 95;
+              rAttr.setY(r, ry);
+            }
+            rAttr.needsUpdate = true;
+          }
+
+          controls.update();
+          renderer.render(scene, camera);
+          if (labelsVisible) updateLabels();
+        }
+        animate();
+      } catch (err) {
+        console.error("BAUST 3D Campus initialization error:", err);
+      }
+    });
+  </script>
+</body>
+</html>
