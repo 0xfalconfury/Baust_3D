@@ -217,13 +217,13 @@ The application uses a single-file architecture and does not require a package m
 1. **Clone the repository:**
 
    ```bash
-   git clone <YOUR_GITHUB_REPOSITORY_URL>
+   git clone https://github.com/0xfalconfury/Baust_3D
    ```
 
 2. **Navigate to the project directory:**
 
    ```bash
-   cd <YOUR_PROJECT_FOLDER>
+   cd Baust_3D
    ```
 
 3. **Start a local development server (optional):**
